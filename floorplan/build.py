@@ -265,7 +265,8 @@ ROOM_3D_TEMPLATE = {
         "]]]"
     ),
     "styles": {
-        "card": [{"background": "none"}, {"box-shadow": "none"}],
+        "card": [{"background": "none"}, {"box-shadow": "none"}, {"backdrop-filter": "none"},
+                 {"-webkit-backdrop-filter": "none"}],
         "name": [{"font-size": "10px"}, {"font-weight": "500"}, {"letter-spacing": "0.04em"},
                  {"text-transform": "uppercase"}, {"color": "rgba(255,255,255,0.85)"}],
         "label": [{"font-size": "15px"}, {"font-weight": "300"}, {"color": "#ffffff"}],
@@ -280,6 +281,7 @@ def lit_template(img):
         "styles": {"card": [
             {"height": "100%"}, {"width": "100%"}, {"padding": "0"}, {"border": "none"},
             {"border-radius": "0"}, {"box-shadow": "none"}, {"background": "none"},
+            {"backdrop-filter": "none"}, {"-webkit-backdrop-filter": "none"},
             {"background-image": f"url('{img}')"}, {"background-size": "100% 100%"},
             {"opacity": "[[[ return variables.lights.some(e => states[e] && states[e].state === 'on') ? 1 : 0 ]]]"},
             {"transition": "opacity 0.6s ease"},
@@ -320,7 +322,7 @@ def room_card_3d(r, quad):
     return card
 
 
-TRANSPARENT = {"style": "ha-card { background: none; border: none; box-shadow: none; }"}
+TRANSPARENT = {"style": "ha-card { background: none; border: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }"}
 
 
 def floor_card_3d(floor_key):
