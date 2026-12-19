@@ -2,18 +2,19 @@
 """Build the floorplan dashboard from rooms.py.
 
 Writes:
-  www/floorplan/ground.svg, www/floorplan/first.svg   -> copy to /config/www/floorplan/
+  www/floorplan/ground.svg, www/floorplan/first.svg   -> standalone copies of the floor images
   dashboard.yaml                                      -> paste into the dashboard's raw config editor
+                                                         (the images are embedded in it)
 
 Run: python3 floorplan/build.py
 """
 import os
+import base64
 import yaml
 
 from rooms import FLOORS, ROOMS, MARKERS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-IMG_VERSION = 1  # bump after changing the SVGs so browsers reload them
 
 # Friendlier names for touch-switch gangs whose names start with "Switch N".
 NAMES = {
@@ -205,7 +206,8 @@ def floor_card(floor_key):
     elements += [marker(*m) for m in MARKERS if m[0] == floor_key]
     return {
         "type": "picture-elements",
-        "image": f"/local/floorplan/{floor_key}.svg?v={IMG_VERSION}",
+        # The SVG is embedded so the dashboard works without copying files to /config/www.
+        "image": "data:image/svg+xml;base64," + base64.b64encode(svg_for(floor_key).encode()).decode(),
         "elements": elements,
         "grid_options": {"columns": "full"},
     }

@@ -17,10 +17,11 @@ These are all already installed through HACS on the live instance:
 
 ## Install
 
-1. Copy `www/floorplan/ground.svg` and `www/floorplan/first.svg` to `/config/www/floorplan/` on Home Assistant. You can do this with the File editor or Samba add-on.
-2. In **Settings > Dashboards**, click **Add dashboard**, choose **New dashboard from scratch**, and name it "Floorplan".
-3. Open the new dashboard, click the pencil, then the three-dot menu, then **Raw configuration editor**.
-4. Replace everything with the contents of `dashboard.yaml` and save.
+The floor images are embedded in `dashboard.yaml`, so you don't need to copy any files. The SVGs in `www/floorplan/` are only there for viewing and editing.
+
+1. In **Settings > Dashboards**, click **Add dashboard**, choose **New dashboard from scratch**, and name it "Floorplan".
+2. Open the new dashboard, click the pencil, then the three-dot menu, then **Raw configuration editor**.
+3. Replace everything with the contents of `dashboard.yaml` and save.
 
 ## Changing it
 
@@ -34,4 +35,3 @@ In `rooms.py`:
 
 - **Moving a room or marker:** coordinates are in pixels on the architect's drawing (rendered at 110 dpi).
 - **Changing devices:** each room lists its `lights`, `fans`, `switches`, `sensors`, `cameras`, `covers`, `climate` and `media` entities.
-- **Images not updating:** if you change the SVGs, bump `IMG_VERSION` in `build.py` so browsers stop showing the cached images.
