@@ -12,38 +12,10 @@ import os
 import base64
 import yaml
 
+from names import NAMES
 from rooms import FLOORS, ROOMS, MARKERS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-
-# Friendlier names for touch-switch gangs whose names start with "Switch N".
-NAMES = {
-    "light.master_bedroom_4_touch": "Dressing ceiling light",
-    "light.master_bedroom_4_touch_2": "Bathroom light",
-    "light.master_bedroom_4_touch_3": "Cupboard LED strip",
-    "fan.master_bedroom_4_touch_4": "Bathroom exhaust fan",
-    "light.bedroom2_4_touch1": "Ceiling light 1",
-    "light.bedroom2_4_touch1_2": "Bathroom light",
-    "fan.bedroom2_4_touch1_3": "Bathroom exhaust fan",
-    "light.bedroom2_4_touch2": "Mirror light",
-    "light.bedroom2_4_touch2_2": "Wall light",
-    "light.study_4_touch1": "Outside ceiling light",
-    "light.study_4_touch1_2": "Hanging light",
-    "light.study_4_touch1_3": "LED strip",
-    "light.study_4_touch1_4": "Wall light",
-    "fan.bedroom4_4_touch1": "Bathroom exhaust fan",
-    "light.bedroom4_4_touch1_2": "Bathroom light",
-    "light.bedroom4_4_touch1_3": "Ceiling light 1",
-    "light.bedroom3_4_touch1": "Cupboard LED strip",
-    "light.bedroom3_4_touch1_2": "Mirror light",
-    "light.bedroom3_4_touch2": "Bathroom light",
-    "fan.bedroom3_4_touch2_2": "Bathroom exhaust fan",
-    "light.bedroom3_4_touch2_3": "Ceiling light 1",
-    "light.bedroom3_4_touch2_4": "Dressing LED strip",
-    "light.mep_4_touch": "Wall light",
-    "light.mep_4_touch_3": "Ceiling light",
-    "fan.mep_4_touch_2": "Wall fan",
-}
 
 STYLE = {
     "bg": "#0e1218",
@@ -133,6 +105,7 @@ ROOM_TEMPLATE = {
         "grid": [
             {"grid-template-areas": '"n" "l"'},
             {"grid-template-rows": "min-content min-content"},
+            {"grid-template-columns": "100%"},
             {"align-content": "center"},
         ],
         "name": [
@@ -140,6 +113,8 @@ ROOM_TEMPLATE = {
             {"font-weight": "600"},
             {"color": "#e6e9ef"},
             {"white-space": "normal"},
+            {"overflow": "visible"},
+            {"text-overflow": "clip"},
             {"line-height": "1.15"},
         ],
         "label": [
@@ -172,6 +147,10 @@ def room_card(r):
             "transform": "none",
         },
     }
+    if r.get("vertical"):
+        # Narrow, tall rooms read better with the name running up the room.
+        card["styles"] = {"name": [{"writing-mode": "vertical-rl"}, {"transform": "rotate(180deg)"},
+                                   {"justify-self": "center"}]}
     if lights:
         card["hold_action"] = {
             "action": "perform-action",

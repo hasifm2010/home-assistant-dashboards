@@ -29,12 +29,15 @@ button_card_templates:
       grid:
       - grid-template-areas: '"n" "l"'
       - grid-template-rows: min-content min-content
+      - grid-template-columns: 100%
       - align-content: center
       name:
       - font-size: 11px
       - font-weight: '600'
       - color: '#e6e9ef'
       - white-space: normal
+      - overflow: visible
+      - text-overflow: clip
       - line-height: '1.15'
       label:
       - font-size: 11px
@@ -382,6 +385,11 @@ views:
           min-width: 12.31%
           height: 51.33%
           transform: none
+        styles:
+          name:
+          - writing-mode: vertical-rl
+          - transform: rotate(180deg)
+          - justify-self: center
         hold_action:
           action: perform-action
           perform_action: homeassistant.turn_off
@@ -866,6 +874,11 @@ views:
           min-width: 10.77%
           height: 58.53%
           transform: none
+        styles:
+          name:
+          - writing-mode: vertical-rl
+          - transform: rotate(180deg)
+          - justify-self: center
         hold_action:
           action: perform-action
           perform_action: homeassistant.turn_off
@@ -916,6 +929,11 @@ views:
           min-width: 11.85%
           height: 17.94%
           transform: none
+        styles:
+          name:
+          - writing-mode: vertical-rl
+          - transform: rotate(180deg)
+          - justify-self: center
         hold_action:
           action: perform-action
           perform_action: homeassistant.turn_off
@@ -981,12 +999,16 @@ views:
       heading: Status
     - type: tile
       entity: sensor.bedroom2_temp_sensor_temperature
+      name: Temperature
     - type: tile
       entity: sensor.bedroom2_temp_sensor_humidity
+      name: Humidity
     - type: tile
       entity: binary_sensor.bedroom2_door_sensor_contact
+      name: Door
     - type: tile
       entity: binary_sensor.bedroom2_motion_sensor_presence
+      name: Presence
   - type: grid
     cards:
     - type: heading
@@ -994,24 +1016,28 @@ views:
       icon: mdi:lightbulb-group
     - type: tile
       entity: light.bedroom2_10_touch1_2
+      name: Ceiling light 2
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.bedroom2_10_touch1_3
+      name: Hanging light 1
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.bedroom2_10_touch1_4
+      name: LED strip
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.bedroom2_10_touch1_5
+      name: Hanging light 2
       tap_action:
         action: toggle
       icon_tap_action:
@@ -1051,6 +1077,7 @@ views:
       icon: mdi:fan
     - type: tile
       entity: fan.bedroom2_10_touch1_6
+      name: Ceiling fan
       tap_action:
         action: toggle
       icon_tap_action:
@@ -1064,6 +1091,7 @@ views:
         action: toggle
     - type: tile
       entity: switch.bedroom2_10_touch1
+      name: Plug switch
       tap_action:
         action: toggle
       icon_tap_action:
@@ -1114,18 +1142,21 @@ views:
         action: toggle
     - type: tile
       entity: switch.10amp_smart_plug_socket_1
+      name: Server rack socket
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: switch.mep_fan_plug
+      name: Fan plug
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: fan.mep_room_server_room_plug
+      name: Server room plug
       tap_action:
         action: toggle
       icon_tap_action:
@@ -1148,6 +1179,7 @@ views:
       heading: Status
     - type: tile
       entity: binary_sensor.work_area_door_sensor_contact
+      name: Door
   - type: grid
     cards:
     - type: heading
@@ -1155,6 +1187,7 @@ views:
       icon: mdi:lightbulb-group
     - type: tile
       entity: light.kitchen_10_touch_3
+      name: Outside ceiling light
       tap_action:
         action: toggle
       icon_tap_action:
@@ -1198,6 +1231,7 @@ views:
       icon: mdi:fan
     - type: tile
       entity: switch.study_area_plug
+      name: Plug
       tap_action:
         action: toggle
       icon_tap_action:
@@ -1214,14 +1248,19 @@ views:
       heading: Status
     - type: tile
       entity: sensor.kitchen_temp_sensor_temperature
+      name: Temperature
     - type: tile
       entity: sensor.kitchen_temp_sensor_humidity
+      name: Humidity
     - type: tile
       entity: binary_sensor.kitchen_motion_sensor_presence
+      name: Presence
     - type: tile
       entity: binary_sensor.refrigerator_door
+      name: Fridge door
     - type: tile
       entity: binary_sensor.modular_kitchen_door_sensor_contact
+      name: Kitchen door
   - type: grid
     cards:
     - type: heading
@@ -1229,12 +1268,14 @@ views:
       icon: mdi:lightbulb-group
     - type: tile
       entity: light.kitchen_10_touch
+      name: Hanging light
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.kitchen_10_touch_4
+      name: Ceiling light
       tap_action:
         action: toggle
       icon_tap_action:
@@ -1246,12 +1287,14 @@ views:
       icon: mdi:fan
     - type: tile
       entity: fan.kitchen_10_touch_5
+      name: Ceiling fan
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: switch.smart_plug_5_socket_1
+      name: Fridge plug
       tap_action:
         action: toggle
       icon_tap_action:
@@ -1268,14 +1311,19 @@ views:
       heading: Status
     - type: tile
       entity: sensor.bedroom1_master_temp_sensor_temperature
+      name: Temperature
     - type: tile
       entity: sensor.bedroom1_master_temp_sensor_humidity
+      name: Humidity
     - type: tile
       entity: climate.bedroom1_master_ac_master_bedroom
+      name: AC
     - type: tile
       entity: binary_sensor.bedroom1_master_door_sensor_contact
+      name: Door
     - type: tile
       entity: binary_sensor.bedroom1_master_motion_sensor_presence
+      name: Presence
   - type: grid
     cards:
     - type: heading
@@ -1283,48 +1331,56 @@ views:
       icon: mdi:lightbulb-group
     - type: tile
       entity: light.master_bedroom_10_touch_3
+      name: Ceiling light 1
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.master_bedroom_10_touch_7
+      name: Ceiling light 2
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.master_bedroom_10_touch_4
+      name: Ceiling strip light
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.master_bedroom_10_touch_5
+      name: Hanging light
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.master_bedroom_10_touch_2
+      name: Wall light 1
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.master_bedroom_10_touch_6
+      name: Wall light 2
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.master_bedroom_8_touch_3
+      name: Mirror light
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.master_bedroom_8_touch_2
+      name: Cupboard LED strip 2
       tap_action:
         action: toggle
       icon_tap_action:
@@ -1357,6 +1413,7 @@ views:
       icon: mdi:fan
     - type: tile
       entity: fan.master_bedroom_10_touch_8
+      name: Ceiling fan
       tap_action:
         action: toggle
       icon_tap_action:
@@ -1370,12 +1427,14 @@ views:
         action: toggle
     - type: tile
       entity: switch.bedroom1_plug
+      name: Plug
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: switch.smart_plug_4_socket_1
+      name: AC plug
       tap_action:
         action: toggle
       icon_tap_action:
@@ -1392,14 +1451,18 @@ views:
       heading: Status
     - type: tile
       entity: sensor.family_living_temp_sensor_temperature
+      name: Temperature
     - type: tile
       entity: sensor.family_living_temp_sensor_humidity
+      name: Humidity
     - type: tile
       entity: cover.family_living_stair_landing_curtain
+      name: Stair landing curtain
       features:
       - type: cover-open-close
     - type: tile
       entity: media_player.family_living_sony_bravia_tv
+      name: Sony TV
   - type: grid
     cards:
     - type: heading
@@ -1407,18 +1470,21 @@ views:
       icon: mdi:lightbulb-group
     - type: tile
       entity: light.family_living_4_touch_3
+      name: Ceiling light
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.stair_8_touch_8
+      name: Ceiling light 2
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.stair_8_touch_4
+      name: Hanging light
       tap_action:
         action: toggle
       icon_tap_action:
@@ -1430,12 +1496,14 @@ views:
       icon: mdi:fan
     - type: tile
       entity: fan.family_living_4_touch_4
+      name: Pedestal fan
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: switch.family_living_4_touch_2
+      name: TV plug
       tap_action:
         action: toggle
       icon_tap_action:
@@ -1452,14 +1520,18 @@ views:
       heading: Status
     - type: tile
       entity: sensor.dining_temp_sensor_temperature
+      name: Temperature
     - type: tile
       entity: sensor.dining_temp_sensor_humidity
+      name: Humidity
     - type: tile
       entity: cover.dining_dining_curtain
+      name: Curtain
       features:
       - type: cover-open-close
     - type: tile
       entity: media_player.hasif_s_echo_show_5_2nd_gen
+      name: Echo Show
   - type: grid
     cards:
     - type: heading
@@ -1467,24 +1539,28 @@ views:
       icon: mdi:lightbulb-group
     - type: tile
       entity: light.dining_10_touch_5
+      name: Ceiling light
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.dining_10_touch_4
+      name: Hanging light
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.dining_10_touch_2
+      name: Wall light
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.dining_10_touch_9
+      name: LED strip
       tap_action:
         action: toggle
       icon_tap_action:
@@ -1496,6 +1572,7 @@ views:
       icon: mdi:fan
     - type: tile
       entity: fan.dining_10_touch
+      name: Wall fan
       tap_action:
         action: toggle
       icon_tap_action:
@@ -1512,8 +1589,10 @@ views:
       heading: Status
     - type: tile
       entity: sensor.living_temp_sensor_temperature
+      name: Temperature
     - type: tile
       entity: sensor.living_temp_sensor_humidity
+      name: Humidity
   - type: grid
     cards:
     - type: heading
@@ -1521,42 +1600,49 @@ views:
       icon: mdi:lightbulb-group
     - type: tile
       entity: light.living_10_touch
+      name: Ceiling light
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.living_10_touch_6
+      name: Hanging light
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.living_10_touch_5
+      name: Wall light
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.living_10_touch_10
+      name: Wall light 2
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.living_10_touch_3
+      name: LED strip
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.living_10_touch_4
+      name: Courtyard spot light
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.living_room_aquarium_lights
+      name: Aquarium
       tap_action:
         action: toggle
       icon_tap_action:
@@ -1568,12 +1654,14 @@ views:
       icon: mdi:fan
     - type: tile
       entity: fan.living_10_touch_7
+      name: Wall fan
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: switch.living_plug
+      name: Plug
       tap_action:
         action: toggle
       icon_tap_action:
@@ -1590,6 +1678,7 @@ views:
       heading: Status
     - type: tile
       entity: binary_sensor.foyer_motion_sensor_presence
+      name: Presence
   - type: grid
     cards:
     - type: heading
@@ -1597,18 +1686,21 @@ views:
       icon: mdi:lightbulb-group
     - type: tile
       entity: light.foyer_10_touch_9
+      name: Ceiling light 1
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.foyer_10_touch_8
+      name: Ceiling light 4
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.foyer_10_touch
+      name: Courtyard outside ceiling light
       tap_action:
         action: toggle
       icon_tap_action:
@@ -1620,12 +1712,14 @@ views:
       icon: mdi:fan
     - type: tile
       entity: switch.foyer_plug
+      name: Foyer plug
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: switch.passage_plug_tab_charger
+      name: Tablet charger plug
       tap_action:
         action: toggle
       icon_tap_action:
@@ -1643,18 +1737,21 @@ views:
       icon: mdi:lightbulb-group
     - type: tile
       entity: light.wash_area_4_touch_3
+      name: Mirror light
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.wash_area_4_touch_4
+      name: Common bathroom light
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.garden_garden_10_touch
+      name: Ceiling profile light
       tap_action:
         action: toggle
       icon_tap_action:
@@ -1666,6 +1763,7 @@ views:
       icon: mdi:fan
     - type: tile
       entity: fan.wash_area_4_touch_2
+      name: Common bathroom exhaust fan
       tap_action:
         action: toggle
       icon_tap_action:
@@ -1682,14 +1780,19 @@ views:
       heading: Status
     - type: tile
       entity: lock.front_door
+      name: Front door lock
     - type: tile
       entity: binary_sensor.front_door_door
+      name: Front door
     - type: tile
       entity: binary_sensor.main_door_sensor_contact
+      name: Main door sensor
     - type: tile
       entity: binary_sensor.sitout_doorbell_person
+      name: Doorbell person
     - type: tile
       entity: binary_sensor.sitout_doorbell_motion
+      name: Doorbell motion
   - type: grid
     cards:
     - type: heading
@@ -1697,30 +1800,35 @@ views:
       icon: mdi:lightbulb-group
     - type: tile
       entity: light.sitout_4_touch
+      name: Cylinder light (in)
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.sitout_4_touch_4
+      name: Cylinder light (out)
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.sitout_4_touch_2
+      name: Wall light
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.foyer_10_touch_4
+      name: Front cylinder light
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.foyer_10_touch_6
+      name: Show wall light
       tap_action:
         action: toggle
       icon_tap_action:
@@ -1732,6 +1840,7 @@ views:
       icon: mdi:fan
     - type: tile
       entity: fan.sitout_4_touch_3
+      name: Fan
       tap_action:
         action: toggle
       icon_tap_action:
@@ -1766,30 +1875,35 @@ views:
       icon: mdi:lightbulb-group
     - type: tile
       entity: light.foyer_10_touch_2
+      name: Cylinder light
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.foyer_10_touch_7
+      name: Show wall light 1
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.foyer_10_touch_3
+      name: Show wall light 2
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.foyer_10_touch_10
+      name: Cladding stone light
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.foyer_10_touch_5
+      name: Front windows capsule light
       tap_action:
         action: toggle
       icon_tap_action:
@@ -1830,54 +1944,63 @@ views:
       icon: mdi:lightbulb-group
     - type: tile
       entity: light.garden_garden_10_touch_3
+      name: Wall light (spot)
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.garden_garden_10_touch_2
+      name: Wall light (spread)
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.garden_garden_10_touch_6
+      name: Gate wall light
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.dining_10_touch_6
+      name: Sunshade spot light
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.dining_10_touch_10
+      name: Outside wall light 1
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.living_10_touch_2
+      name: Outside ceiling light 1
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.kitchen_10_touch_7
+      name: Capsule light by chimney
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.kitchen_10_touch_8
+      name: Capsule light by Bedroom 2
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.kitchen_10_touch_10
+      name: Capsule light by Bedroom 1
       tap_action:
         action: toggle
       icon_tap_action:
@@ -1889,12 +2012,14 @@ views:
       icon: mdi:fan
     - type: tile
       entity: switch.garden_watering_system
+      name: Watering system
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: switch.garden_10_touch_5
+      name: Plug
       tap_action:
         action: toggle
       icon_tap_action:
@@ -1958,10 +2083,13 @@ views:
       heading: Status
     - type: tile
       entity: sensor.bedroom3_temp_sensor_temperature
+      name: Temperature
     - type: tile
       entity: sensor.bedroom3_temp_sensor_humidity
+      name: Humidity
     - type: tile
       entity: binary_sensor.bedroom3_door_sensor_contact
+      name: Door
   - type: grid
     cards:
     - type: heading
@@ -1969,30 +2097,35 @@ views:
       icon: mdi:lightbulb-group
     - type: tile
       entity: light.bedroom3_10_touch1_5
+      name: Ceiling light 2
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.bedroom3_10_touch1_7
+      name: Hanging light
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.bedroom3_10_touch1_2
+      name: Wall light
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.bedroom3_10_touch1_3
+      name: Wall light 2
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.bedroom3_10_touch1_4
+      name: LED strip
       tap_action:
         action: toggle
       icon_tap_action:
@@ -2027,7 +2160,7 @@ views:
         action: toggle
     - type: tile
       entity: light.bedroom3_4_touch2_4
-      name: Dressing LED strip
+      name: Dressing area LED strip
       tap_action:
         action: toggle
       icon_tap_action:
@@ -2039,6 +2172,7 @@ views:
       icon: mdi:fan
     - type: tile
       entity: fan.bedroom3_10_touch1_6
+      name: Ceiling fan
       tap_action:
         action: toggle
       icon_tap_action:
@@ -2052,6 +2186,7 @@ views:
         action: toggle
     - type: tile
       entity: switch.bedroom3_10_touch1
+      name: Plug switch
       tap_action:
         action: toggle
       icon_tap_action:
@@ -2068,6 +2203,7 @@ views:
       heading: Status
     - type: tile
       entity: binary_sensor.open_terrace_door_sensor_contact
+      name: Terrace door
   - type: grid
     cards:
     - type: heading
@@ -2075,42 +2211,49 @@ views:
       icon: mdi:lightbulb-group
     - type: tile
       entity: light.passage_1f_10_touch1_6
+      name: Terrace light 1
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.passage_1f_10_touch1_7
+      name: Terrace light 2
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.passage_1f_10_touch1_4
+      name: Capsule light by Bedroom 4
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.passage_1f_10_touch1_5
+      name: Capsule light by Bedroom 3
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.passage_1f_10_touch1_8
+      name: Capsule light by Bedroom 4 (2)
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: switch.passage_passage_1f_10_touch2_window_shade_light
+      name: Window shade light
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: switch.passage_passage_1f_10_touch2_cladding_light
+      name: Cladding light
       tap_action:
         action: toggle
       icon_tap_action:
@@ -2122,6 +2265,7 @@ views:
       icon: mdi:fan
     - type: tile
       entity: switch.open_terrace_plug
+      name: Plug
       tap_action:
         action: toggle
       icon_tap_action:
@@ -2138,10 +2282,13 @@ views:
       heading: Status
     - type: tile
       entity: sensor.bedroom4_temp_sensor_temperature
+      name: Temperature
     - type: tile
       entity: sensor.bedroom4_temp_sensor_humidity
+      name: Humidity
     - type: tile
       entity: binary_sensor.bedroom4_door_sensor_contact
+      name: Door
   - type: grid
     cards:
     - type: heading
@@ -2149,18 +2296,21 @@ views:
       icon: mdi:lightbulb-group
     - type: tile
       entity: light.bedroom4_10_touch1_6
+      name: Ceiling light 2
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.bedroom4_10_touch1_4
+      name: Hanging light
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.bedroom4_10_touch1_3
+      name: LED strip
       tap_action:
         action: toggle
       icon_tap_action:
@@ -2186,6 +2336,7 @@ views:
       icon: mdi:fan
     - type: tile
       entity: fan.bedroom4_10_touch1_2
+      name: Ceiling fan
       tap_action:
         action: toggle
       icon_tap_action:
@@ -2199,12 +2350,14 @@ views:
         action: toggle
     - type: tile
       entity: switch.bedroom4_10_touch1
+      name: Plug switch
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: switch.bedroom4_plug
+      name: Plug
       tap_action:
         action: toggle
       icon_tap_action:
@@ -2221,10 +2374,13 @@ views:
       heading: Status
     - type: tile
       entity: sensor.1f_passage_temp_sensor_temperature
+      name: Temperature
     - type: tile
       entity: sensor.1f_passage_temp_sensor_humidity
+      name: Humidity
     - type: tile
       entity: binary_sensor.passage2_motion_sensor_presence
+      name: Presence
   - type: grid
     cards:
     - type: heading
@@ -2232,30 +2388,35 @@ views:
       icon: mdi:lightbulb-group
     - type: tile
       entity: switch.passage_passage_1f_10_touch2_passage_ceiling_light
+      name: Ceiling light
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.passage_1f_10_touch1_2
+      name: Wall light
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.passage_1f_10_touch1_9
+      name: Spot light
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.passage_passage_1f_10_touch2_2
+      name: Cone light left
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.passage_passage_1f_10_touch2_9
+      name: Cone light right
       tap_action:
         action: toggle
       icon_tap_action:
@@ -2267,6 +2428,7 @@ views:
       icon: mdi:fan
     - type: tile
       entity: switch.1f_passage_plug
+      name: Plug
       tap_action:
         action: toggle
       icon_tap_action:
@@ -2284,18 +2446,21 @@ views:
       icon: mdi:lightbulb-group
     - type: tile
       entity: light.passage_1f_10_touch1_10
+      name: Stair wall light
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.stair_8_touch_2
+      name: Sunshade spot light
       tap_action:
         action: toggle
       icon_tap_action:
         action: toggle
     - type: tile
       entity: light.stair_8_touch_3
+      name: Sunshade spot light 2
       tap_action:
         action: toggle
       icon_tap_action:
@@ -2312,6 +2477,7 @@ views:
       heading: Status
     - type: tile
       entity: binary_sensor.balcony_door_sensor_contact
+      name: Door
   - type: grid
     cards:
     - type: heading
@@ -2319,6 +2485,7 @@ views:
       icon: mdi:lightbulb-group
     - type: tile
       entity: light.passage_passage_1f_10_touch2_4
+      name: Balcony light
       tap_action:
         action: toggle
       icon_tap_action:
