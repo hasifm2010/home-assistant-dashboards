@@ -206,8 +206,118 @@ def tile(entity, **extra):
     return t
 
 
+# ---------------------------------------------------------------- room close-ups
+ROOMS_3D = os.path.join(os.path.dirname(os.path.abspath(__file__)), "3d", "rooms")
+BLANK_4x3 = "data:image/svg+xml;base64," + base64.b64encode(
+    b"<svg xmlns='http://www.w3.org/2000/svg' width='960' height='720'/>").decode()
+
+
+def is_presence(e):
+    return e.startswith("binary_sensor.") and any(k in e for k in ("presence", "motion", "occupancy", "person"))
+
+
+def _bilinear(quad, u, v):
+    (ax, ay), (bx, by), (cx, cy), (dx, dy) = quad
+    top = (ax + (bx - ax) * u, ay + (by - ay) * u)
+    bot = (dx + (cx - dx) * u, dy + (cy - dy) * u)
+    return round(top[0] + (bot[0] - top[0]) * v, 2), round(top[1] + (bot[1] - top[1]) * v, 2)
+
+
+def _slots(n, quad):
+    """n evenly spread (u, v) spots on the room floor, centre-most first."""
+    if n == 0:
+        return []
+    w = abs(quad[1][0] - quad[0][0]) + 1e-6
+    h = abs(quad[3][1] - quad[0][1]) + 1e-6
+    cols = max(1, min(n, round((n * w / h) ** 0.5)))
+    rows = -(-n // cols)
+    spots = []
+    for i in range(n):
+        rr, cc = divmod(i, cols)
+        in_row = min(cols, n - rr * cols)
+        u = 0.2 + 0.6 * ((cc + 0.5) / in_row)
+        v = 0.22 + 0.56 * ((rr + 0.5) / rows)
+        spots.append((u, v))
+    return sorted(spots, key=lambda p: (p[0] - 0.5) ** 2 + (p[1] - 0.5) ** 2)
+
+
+def device_button(entity, x, y, kind):
+    on_color = {"light": "#ffc66d", "fan": "#7fe3ff", "presence": "#c69bff"}[kind]
+    glow = {"light": "255,190,90", "fan": "90,210,255", "presence": "170,100,255"}[kind]
+    on = "entity && ['on','detected','home'].includes(entity.state)"
+    b = {
+        "type": "custom:button-card",
+        "entity": entity,
+        "name": NAMES.get(entity, entity.split(".")[1].replace("_", " ")),
+        "show_name": True, "show_state": False,
+        "tap_action": {"action": "more-info"} if kind == "presence" else {"action": "toggle"},
+        "hold_action": {"action": "more-info"},
+        "style": {"left": f"{x}%", "top": f"{y}%", "width": "74px", "min-width": "74px",
+                  "transform": "translate(-50%, -30%)"},
+        "styles": {
+            "card": [{"background": "none"}, {"border": "none"}, {"box-shadow": "none"}, {"padding": "0"},
+                     {"backdrop-filter": "none"}, {"-webkit-backdrop-filter": "none"}, {"overflow": "visible"}],
+            "img_cell": [{"width": "38px"}, {"height": "38px"}, {"border-radius": "50%"}, {"justify-self": "center"},
+                         {"background": f"[[[ return {on} ? 'rgba({glow},0.28)' : 'rgba(10,18,28,0.78)' ]]]"},
+                         {"box-shadow": f"[[[ return {on} ? '0 0 18px 6px rgba({glow},0.65)' : '0 0 0 1px rgba(255,255,255,0.25)' ]]]"},
+                         {"transition": "all 0.4s"}],
+            "icon": [{"width": "22px"},
+                     {"color": f"[[[ return {on} ? '{on_color}' : 'rgba(255,255,255,0.75)' ]]]"}],
+            "name": [{"font-size": "9px"}, {"line-height": "1.1"}, {"color": "#ffffff"}, {"white-space": "normal"},
+                     {"margin-top": "3px"}, {"text-shadow": "0 1px 3px #000, 0 0 6px #000"}],
+        },
+    }
+    if kind == "fan":
+        b["state"] = [{"value": "on", "spin": True}]
+    if kind == "presence":
+        b["icon"] = "[[[ return %s ? 'mdi:account' : 'mdi:motion-sensor' ]]]" % on
+    return b
+
+
+def room_card_closeup(r):
+    path = os.path.join(ROOMS_3D, f"{r['id']}-lit.webp")
+    if not os.path.exists(path):
+        return None
+    with open(path, "rb") as fh:
+        lit = "data:image/webp;base64," + base64.b64encode(fh.read()).decode()
+    with open(os.path.join(ROOMS_3D, f"{r['id']}.json")) as fh:
+        quad = json.load(fh)
+    lights = r.get("lights", [])
+    any_on = "variables.lights.some(e => states[e] && states[e].state === 'on')"
+    scene = {
+        "type": "custom:button-card",
+        "variables": {"lights": lights},
+        "show_name": False, "show_icon": False, "show_state": False,
+        "tap_action": {"action": "none"}, "hold_action": {"action": "none"},
+        "style": {"left": "0", "top": "0", "width": "100%", "min-width": "100%", "height": "100%",
+                  "transform": "none", "pointer-events": "none"},
+        "styles": {"card": [
+            {"height": "100%"}, {"padding": "0"}, {"border": "none"}, {"border-radius": "12px"},
+            {"box-shadow": "none"}, {"backdrop-filter": "none"}, {"-webkit-backdrop-filter": "none"},
+            {"background": f"url('{lit}') center / 100% 100% no-repeat, linear-gradient(160deg, #1f6f80, #0a1a26)"},
+            # all lights off: the same render, darkened to a night scene
+            {"filter": f"[[[ return {any_on} ? 'none' : 'brightness(0.36) saturate(0.65)' ]]]"},
+            {"transition": "filter 0.7s ease"},
+        ]},
+    }
+    fans = r.get("fans", []) + [e for e in r.get("switches", []) if e.startswith("fan.")]
+    presence = [e for e in r.get("sensors", []) if is_presence(e)]
+    devices = [(e, "fan") for e in fans] + [(e, "light") for e in lights]
+    elements = [scene]
+    for (e, kind), (u, v) in zip(devices, _slots(len(devices), quad)):
+        elements.append(device_button(e, *_bilinear(quad, u, v), kind))
+    for e, (u, v) in zip(presence, [(0.92, 0.1), (0.08, 0.9), (0.92, 0.9)]):
+        elements.append(device_button(e, *_bilinear(quad, u, v), "presence"))
+    return {"type": "picture-elements", "image": BLANK_4x3, "elements": elements,
+            "grid_options": {"columns": "full"}, "card_mod": TRANSPARENT}
+
+
+
 def room_view(r):
     sections = []
+    closeup = room_card_closeup(r)
+    if closeup:
+        sections.append({"type": "grid", "column_span": 2, "cards": [closeup]})
     info = [r[k] for k in ("temp", "hum") if r.get(k)]
     info += r.get("climate", []) + r.get("locks", []) + r.get("covers", []) + r.get("media", []) + r.get("sensors", [])
     if info:

@@ -345,6 +345,11 @@ const dist = 2400;
 cam.position.set(center.x - Math.sin(yaw) * Math.cos(pitch) * dist, Math.sin(pitch) * dist, center.z + Math.cos(yaw) * Math.cos(pitch) * dist);
 cam.lookAt(center); cam.updateMatrixWorld();
 const pts = [];
+const ROOM = params.get('room'), RR = ROOM && P.rooms.find(r => r.id === ROOM);
+if (RR) { // close-up of one room, with a little of its surroundings
+  const [x1, z1, x2, z2] = RR.rect, m = 45;
+  for (const [x, z] of [[x1 - m, z1 - m], [x2 + m, z1 - m], [x1 - m, z2 + m], [x2 + m, z2 + m]]) for (const y of [0, WALL_H]) pts.push(new THREE.Vector3(x, y, z).applyMatrix4(cam.matrixWorldInverse));
+} else
 for (const [x, z] of [[56, 66], [718, 66], [56, 1010], [718, 1010]]) for (const y of (FLOOR === 'ground' ? [0, 70] : [-GF_H, 70])) pts.push(new THREE.Vector3(x, y, z).applyMatrix4(cam.matrixWorldInverse));
 let minX = Math.min(...pts.map(p => p.x)) - 8, maxX = Math.max(...pts.map(p => p.x)) + 8, minY = Math.min(...pts.map(p => p.y)) - 8, maxY = Math.max(...pts.map(p => p.y)) + 8;
 const aspect = W / H; let hw = (maxX - minX) / 2, hh = (maxY - minY) / 2; if (hw / hh > aspect) hh = hw / aspect; else hw = hh * aspect;
@@ -366,5 +371,6 @@ for (const r of rooms) { const [x1, z1, x2, z2] = r.rect, t = WALL_T / 2, k = r.
   const c = []; for (const [x, z] of [[x1 - t, z1 - t], [x2 + t, z1 - t], [x2 + t, z2 + t], [x1 - t, z2 + t]]) { c.push(proj(x, 0, z)); c.push(proj(x, top, z)); }
   out.hulls[r.id] = hull(c); }
 for (const m of P.markers) if (m[0] === FLOOR) out.markers.push([m[1], ...proj(m[2], 30, m[3])]);
+if (RR) { const [x1, z1, x2, z2] = RR.rect, y = SLAB + 1; out.room = [proj(x1, y, z1), proj(x2, y, z1), proj(x2, y, z2), proj(x1, y, z2)]; }
 window.__out = out; window.__done = true;
 </script></body></html>
