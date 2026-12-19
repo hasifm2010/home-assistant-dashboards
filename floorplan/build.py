@@ -273,6 +273,8 @@ def floor_card_3d(floor_key):
     elements = [room_card_3d(r, proj["rooms"][r["id"]]) for r in rooms]
     icons = {m[1]: m[4] for m in MARKERS if m[0] == floor_key}
     for entity, x, y in proj["markers"]:
+        if entity.startswith("camera."):
+            continue  # cameras crowd the 3D view; they're on the room pages and the Plan view
         m = marker(floor_key, entity, 0, 0, icons.get(entity))
         m["style"]["left"], m["style"]["top"] = f"{x}%", f"{y}%"
         elements.append(m)
