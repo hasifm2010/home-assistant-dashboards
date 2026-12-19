@@ -119,6 +119,7 @@ views:
           left: 2.77%
           top: 3.0%
           width: 25.69%
+          min-width: 25.69%
           height: 19.78%
           transform: none
         hold_action:
@@ -144,6 +145,7 @@ views:
           left: 42.77%
           top: 3.0%
           width: 12.31%
+          min-width: 12.31%
           height: 12.89%
           transform: none
         hold_action:
@@ -166,6 +168,7 @@ views:
           left: 55.08%
           top: 3.0%
           width: 16.92%
+          min-width: 16.92%
           height: 12.89%
           transform: none
       - type: custom:button-card
@@ -182,6 +185,7 @@ views:
           left: 79.23%
           top: 2.56%
           width: 16.92%
+          min-width: 16.92%
           height: 14.11%
           transform: none
         hold_action:
@@ -207,6 +211,7 @@ views:
           left: 42.77%
           top: 15.89%
           width: 12.31%
+          min-width: 12.31%
           height: 10.22%
           transform: none
         hold_action:
@@ -231,6 +236,7 @@ views:
           left: 55.08%
           top: 15.89%
           width: 27.69%
+          min-width: 27.69%
           height: 18.22%
           transform: none
         hold_action:
@@ -264,6 +270,7 @@ views:
           left: 14.15%
           top: 34.11%
           width: 28.62%
+          min-width: 28.62%
           height: 17.11%
           transform: none
         hold_action:
@@ -289,6 +296,7 @@ views:
           left: 55.08%
           top: 34.11%
           width: 27.69%
+          min-width: 27.69%
           height: 17.11%
           transform: none
         hold_action:
@@ -315,6 +323,7 @@ views:
           left: 55.08%
           top: 51.22%
           width: 27.69%
+          min-width: 27.69%
           height: 17.33%
           transform: none
         hold_action:
@@ -344,6 +353,7 @@ views:
           left: 14.15%
           top: 59.44%
           width: 28.62%
+          min-width: 28.62%
           height: 18.0%
           transform: none
         hold_action:
@@ -369,6 +379,7 @@ views:
           left: 42.77%
           top: 26.11%
           width: 12.31%
+          min-width: 12.31%
           height: 51.33%
           transform: none
         hold_action:
@@ -394,6 +405,7 @@ views:
           left: 55.08%
           top: 68.56%
           width: 12.62%
+          min-width: 12.62%
           height: 8.89%
           transform: none
         hold_action:
@@ -421,6 +433,7 @@ views:
           left: 7.38%
           top: 77.44%
           width: 29.54%
+          min-width: 29.54%
           height: 10.33%
           transform: none
         hold_action:
@@ -448,6 +461,7 @@ views:
           left: 55.08%
           top: 77.44%
           width: 27.69%
+          min-width: 27.69%
           height: 21.44%
           transform: none
         hold_action:
@@ -479,6 +493,7 @@ views:
           left: 5.38%
           top: 87.78%
           width: 31.54%
+          min-width: 31.54%
           height: 11.11%
           transform: none
         hold_action:
@@ -495,10 +510,10 @@ views:
         style:
           left: 36.92%
           top: 77.22%
-          --mdc-icon-size: 18px
+          transform: translate(-50%, -50%) scale(0.6)
+          padding: '0'
           background: rgba(14,18,24,0.85)
           border-radius: 50%
-          padding: 2px
         icon: mdi:lock
       - type: state-icon
         entity: binary_sensor.main_door_sensor_contact
@@ -507,10 +522,10 @@ views:
         style:
           left: 42.77%
           top: 75.0%
-          --mdc-icon-size: 18px
+          transform: translate(-50%, -50%) scale(0.6)
+          padding: '0'
           background: rgba(14,18,24,0.85)
           border-radius: 50%
-          padding: 2px
       - type: state-icon
         entity: binary_sensor.modular_kitchen_door_sensor_contact
         tap_action:
@@ -518,10 +533,10 @@ views:
         style:
           left: 55.08%
           top: 31.67%
-          --mdc-icon-size: 18px
+          transform: translate(-50%, -50%) scale(0.6)
+          padding: '0'
           background: rgba(14,18,24,0.85)
           border-radius: 50%
-          padding: 2px
       - type: state-icon
         entity: binary_sensor.work_area_door_sensor_contact
         tap_action:
@@ -529,10 +544,10 @@ views:
         style:
           left: 82.77%
           top: 17.22%
-          --mdc-icon-size: 18px
+          transform: translate(-50%, -50%) scale(0.6)
+          padding: '0'
           background: rgba(14,18,24,0.85)
           border-radius: 50%
-          padding: 2px
       - type: state-icon
         entity: binary_sensor.bedroom1_master_door_sensor_contact
         tap_action:
@@ -540,10 +555,10 @@ views:
         style:
           left: 42.77%
           top: 41.67%
-          --mdc-icon-size: 18px
+          transform: translate(-50%, -50%) scale(0.6)
+          padding: '0'
           background: rgba(14,18,24,0.85)
           border-radius: 50%
-          padding: 2px
       - type: state-icon
         entity: binary_sensor.bedroom2_door_sensor_contact
         tap_action:
@@ -551,10 +566,10 @@ views:
         style:
           left: 28.46%
           top: 20.56%
-          --mdc-icon-size: 18px
+          transform: translate(-50%, -50%) scale(0.6)
+          padding: '0'
           background: rgba(14,18,24,0.85)
           border-radius: 50%
-          padding: 2px
       - type: state-icon
         entity: binary_sensor.refrigerator_door
         tap_action:
@@ -562,10 +577,10 @@ views:
         style:
           left: 67.69%
           top: 17.78%
-          --mdc-icon-size: 18px
+          transform: translate(-50%, -50%) scale(0.6)
+          padding: '0'
           background: rgba(14,18,24,0.85)
           border-radius: 50%
-          padding: 2px
         icon: mdi:fridge
       - type: state-icon
         entity: camera.sitout_doorbell_fluent
@@ -574,10 +589,10 @@ views:
         style:
           left: 29.23%
           top: 78.89%
-          --mdc-icon-size: 18px
+          transform: translate(-50%, -50%) scale(0.6)
+          padding: '0'
           background: rgba(14,18,24,0.85)
           border-radius: 50%
-          padding: 2px
         icon: mdi:doorbell-video
       - type: state-icon
         entity: camera.network_video_recorder_channel_1
@@ -586,10 +601,10 @@ views:
         style:
           left: 10.0%
           top: 78.89%
-          --mdc-icon-size: 18px
+          transform: translate(-50%, -50%) scale(0.6)
+          padding: '0'
           background: rgba(14,18,24,0.85)
           border-radius: 50%
-          padding: 2px
         icon: mdi:cctv
       - type: state-icon
         entity: camera.network_video_recorder_channel_9
@@ -598,10 +613,10 @@ views:
         style:
           left: 80.77%
           top: 96.11%
-          --mdc-icon-size: 18px
+          transform: translate(-50%, -50%) scale(0.6)
+          padding: '0'
           background: rgba(14,18,24,0.85)
           border-radius: 50%
-          padding: 2px
         icon: mdi:cctv
       - type: state-icon
         entity: camera.network_video_recorder_channel_8
@@ -610,10 +625,10 @@ views:
         style:
           left: 52.31%
           top: 97.78%
-          --mdc-icon-size: 18px
+          transform: translate(-50%, -50%) scale(0.6)
+          padding: '0'
           background: rgba(14,18,24,0.85)
           border-radius: 50%
-          padding: 2px
         icon: mdi:cctv
       - type: state-icon
         entity: camera.network_video_recorder_channel_10
@@ -622,10 +637,10 @@ views:
         style:
           left: 46.15%
           top: 97.78%
-          --mdc-icon-size: 18px
+          transform: translate(-50%, -50%) scale(0.6)
+          padding: '0'
           background: rgba(14,18,24,0.85)
           border-radius: 50%
-          padding: 2px
         icon: mdi:doorbell-video
       - type: state-icon
         entity: camera.network_video_recorder_channel_11
@@ -634,10 +649,10 @@ views:
         style:
           left: 3.08%
           top: 67.22%
-          --mdc-icon-size: 18px
+          transform: translate(-50%, -50%) scale(0.6)
+          padding: '0'
           background: rgba(14,18,24,0.85)
           border-radius: 50%
-          padding: 2px
         icon: mdi:cctv
       - type: state-icon
         entity: camera.network_video_recorder_channel_2
@@ -646,10 +661,10 @@ views:
         style:
           left: 3.08%
           top: 41.67%
-          --mdc-icon-size: 18px
+          transform: translate(-50%, -50%) scale(0.6)
+          padding: '0'
           background: rgba(14,18,24,0.85)
           border-radius: 50%
-          padding: 2px
         icon: mdi:cctv
       - type: state-icon
         entity: camera.network_video_recorder_channel_3
@@ -658,10 +673,10 @@ views:
         style:
           left: 3.08%
           top: 5.0%
-          --mdc-icon-size: 18px
+          transform: translate(-50%, -50%) scale(0.6)
+          padding: '0'
           background: rgba(14,18,24,0.85)
           border-radius: 50%
-          padding: 2px
         icon: mdi:cctv
       - type: state-icon
         entity: camera.network_video_recorder_channel_4
@@ -670,10 +685,10 @@ views:
         style:
           left: 29.23%
           top: 1.44%
-          --mdc-icon-size: 18px
+          transform: translate(-50%, -50%) scale(0.6)
+          padding: '0'
           background: rgba(14,18,24,0.85)
           border-radius: 50%
-          padding: 2px
         icon: mdi:cctv
       - type: state-icon
         entity: camera.network_video_recorder_channel_5
@@ -682,10 +697,10 @@ views:
         style:
           left: 63.08%
           top: 1.44%
-          --mdc-icon-size: 18px
+          transform: translate(-50%, -50%) scale(0.6)
+          padding: '0'
           background: rgba(14,18,24,0.85)
           border-radius: 50%
-          padding: 2px
         icon: mdi:cctv
       - type: state-icon
         entity: camera.network_video_recorder_channel_6
@@ -694,10 +709,10 @@ views:
         style:
           left: 93.85%
           top: 1.44%
-          --mdc-icon-size: 18px
+          transform: translate(-50%, -50%) scale(0.6)
+          padding: '0'
           background: rgba(14,18,24,0.85)
           border-radius: 50%
-          padding: 2px
         icon: mdi:cctv
       - type: state-icon
         entity: camera.network_video_recorder_channel_7
@@ -706,10 +721,10 @@ views:
         style:
           left: 95.38%
           top: 51.67%
-          --mdc-icon-size: 18px
+          transform: translate(-50%, -50%) scale(0.6)
+          padding: '0'
           background: rgba(14,18,24,0.85)
           border-radius: 50%
-          padding: 2px
         icon: mdi:cctv
       grid_options:
         columns: full
@@ -762,6 +777,7 @@ views:
           left: 1.23%
           top: 2.65%
           width: 22.62%
+          min-width: 22.62%
           height: 23.24%
           transform: none
         hold_action:
@@ -791,6 +807,7 @@ views:
           left: 49.23%
           top: 5.88%
           width: 40.0%
+          min-width: 40.0%
           height: 29.41%
           transform: none
         hold_action:
@@ -818,6 +835,7 @@ views:
           left: 11.08%
           top: 37.06%
           width: 25.08%
+          min-width: 25.08%
           height: 20.59%
           transform: none
         hold_action:
@@ -845,6 +863,7 @@ views:
           left: 36.15%
           top: 19.41%
           width: 10.77%
+          min-width: 10.77%
           height: 58.53%
           transform: none
         hold_action:
@@ -870,6 +889,7 @@ views:
           left: 46.92%
           top: 37.5%
           width: 23.08%
+          min-width: 23.08%
           height: 19.85%
           transform: none
         hold_action:
@@ -893,6 +913,7 @@ views:
           left: 35.08%
           top: 77.94%
           width: 11.85%
+          min-width: 11.85%
           height: 17.94%
           transform: none
         hold_action:
@@ -909,10 +930,10 @@ views:
         style:
           left: 23.85%
           top: 22.79%
-          --mdc-icon-size: 18px
+          transform: translate(-50%, -50%) scale(0.6)
+          padding: '0'
           background: rgba(14,18,24,0.85)
           border-radius: 50%
-          padding: 2px
       - type: state-icon
         entity: binary_sensor.bedroom4_door_sensor_contact
         tap_action:
@@ -920,10 +941,10 @@ views:
         style:
           left: 36.15%
           top: 47.06%
-          --mdc-icon-size: 18px
+          transform: translate(-50%, -50%) scale(0.6)
+          padding: '0'
           background: rgba(14,18,24,0.85)
           border-radius: 50%
-          padding: 2px
       - type: state-icon
         entity: binary_sensor.balcony_door_sensor_contact
         tap_action:
@@ -931,10 +952,10 @@ views:
         style:
           left: 41.23%
           top: 77.94%
-          --mdc-icon-size: 18px
+          transform: translate(-50%, -50%) scale(0.6)
+          padding: '0'
           background: rgba(14,18,24,0.85)
           border-radius: 50%
-          padding: 2px
       - type: state-icon
         entity: binary_sensor.open_terrace_door_sensor_contact
         tap_action:
@@ -942,10 +963,10 @@ views:
         style:
           left: 41.54%
           top: 19.41%
-          --mdc-icon-size: 18px
+          transform: translate(-50%, -50%) scale(0.6)
+          padding: '0'
           background: rgba(14,18,24,0.85)
           border-radius: 50%
-          padding: 2px
       grid_options:
         columns: full
 - title: Bedroom 2

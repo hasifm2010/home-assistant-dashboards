@@ -166,6 +166,8 @@ def room_card(r):
             "left": f"{pct(x1, fx, fw)}%",
             "top": f"{pct(y1, fy, fh)}%",
             "width": f"{round((x2 - x1) / fw * 100, 2)}%",
+            # button-card forces max-width: fit-content on itself; min-width wins over it.
+            "min-width": f"{round((x2 - x1) / fw * 100, 2)}%",
             "height": f"{round((y2 - y1) / fh * 100, 2)}%",
             "transform": "none",
         },
@@ -189,10 +191,11 @@ def marker(floor_key, entity, x, y, icon):
         "style": {
             "left": f"{pct(x, fx, fw)}%",
             "top": f"{pct(y, fy, fh)}%",
-            "--mdc-icon-size": "18px",
+            # state-icon renders a 40px badge; shrink it so it doesn't cover the rooms.
+            "transform": "translate(-50%, -50%) scale(0.6)",
+            "padding": "0",
             "background": "rgba(14,18,24,0.85)",
             "border-radius": "50%",
-            "padding": "2px",
         },
     }
     if icon:
