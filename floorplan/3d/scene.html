@@ -3,213 +3,336 @@
 <script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
 </head><body>
 <script type="module">
+// 3D model of the villa for the floorplan dashboard.
+// Layout: rooms.py (traced from the GS053 electrical layouts).
+// Look: Grid Space interior concept presentation, landscape and compound wall drawings.
 import * as THREE from 'three';
 const P = await (await fetch('plan.json')).json();
 const params = new URLSearchParams(location.search);
 const FLOOR = params.get('floor') || 'ground';
-const W = +(params.get('w') || 1400), H = +(params.get('h') || 1100);
+const W = +(params.get('w') || 1100), H = +(params.get('h') || 1300);
 
 const renderer = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true});
 renderer.setSize(W, H); renderer.setPixelRatio(1);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
-let T = scene; // current parent for new objects
 scene.background = new THREE.Color('#0b0e13');
+let T = scene; // current parent for new objects
 
-// plan px -> world: x right, z toward viewer (front of house = bottom of drawing)
-const WALL_H = 62, SLAB = 4, WALL_T = 5;
+// ---------- textures (drawn on canvas, no external files) ----------
+function canvasTex(size, draw, repeat) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  draw(c.getContext('2d'), size);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8; if (repeat) t.repeat.set(repeat, repeat); return t;
+}
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const marbleTex = canvasTex(512, (g, s) => {
+  g.fillStyle = '#eeebe6'; g.fillRect(0, 0, s, s);
+  g.strokeStyle = 'rgba(120,120,125,0.18)'; g.lineWidth = 1.2;
+  for (let i = 0; i < 14; i++) { g.beginPath(); let x = rnd() * s, y = 0; g.moveTo(x, y); while (y < s) { x += (rnd() - .5) * 40; y += 20 + rnd() * 30; g.lineTo(x, y); } g.stroke(); }
+  g.strokeStyle = 'rgba(0,0,0,0.10)'; g.lineWidth = 2; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * s / 4, 0); g.lineTo(i * s / 4, s); g.moveTo(0, i * s / 4); g.lineTo(s, i * s / 4); g.stroke(); }
+});
+const woodTex = canvasTex(256, (g, s) => {
+  for (let i = 0; i < 16; i++) { const v = 85 + rnd() * 25; g.fillStyle = `rgb(${v + 25},${v - 5},${v - 35})`; g.fillRect(0, i * s / 16, s, s / 16); }
+  g.strokeStyle = 'rgba(0,0,0,0.25)'; for (let i = 0; i < 16; i++) { g.beginPath(); g.moveTo(0, i * s / 16); g.lineTo(s, i * s / 16); g.stroke(); const x = rnd() * s; g.beginPath(); g.moveTo(x, i * s / 16); g.lineTo(x, (i + 1) * s / 16); g.stroke(); }
+});
+const paverTex = canvasTex(256, (g, s) => {
+  g.fillStyle = '#8e9296'; g.fillRect(0, 0, s, s);
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 4; c++) { const v = 135 + rnd() * 25; g.fillStyle = `rgb(${v},${v + 3},${v + 6})`; g.fillRect(c * s / 4 + (r % 2) * s / 8 + 2, r * s / 8 + 2, s / 4 - 4, s / 8 - 4); }
+});
+const grassTex = canvasTex(256, (g, s) => {
+  g.fillStyle = '#5c9a3a'; g.fillRect(0, 0, s, s);
+  for (let i = 0; i < 3000; i++) { const v = rnd(); g.fillStyle = v > .5 ? 'rgba(40,90,25,0.35)' : 'rgba(140,200,90,0.25)'; g.fillRect(rnd() * s, rnd() * s, 2, 2); }
+});
+const jaliTex = canvasTex(128, (g, s) => {
+  g.fillStyle = '#f1f0ec'; g.fillRect(0, 0, s, s); g.fillStyle = '#4a4f55';
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) g.fillRect(c * s / 4 + 6, r * s / 4 + 6, s / 4 - 12, s / 4 - 12);
+});
+const carpetTex = canvasTex(128, (g, s) => {
+  g.fillStyle = '#b08a5a'; g.fillRect(0, 0, s, s); g.strokeStyle = '#7a5530'; g.lineWidth = 3;
+  for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(s / 2, s / 2, 12 + i * 14, 0, Math.PI * 2); g.stroke(); }
+});
+const tex = (t, rx, ry) => { const c = t.clone(); c.needsUpdate = true; c.repeat.set(rx, ry); return c; };
+
+// ---------- materials ----------
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial({color: c, roughness: 0.85, metalness: 0, ...o});
 const M = {
-  wall: mat('#d9d4cc'), wallTop: mat('#8c8a86'), brick: mat('#9a5a3c'),
-  wood: mat('#8a6446', {roughness: 0.7}), woodLight: mat('#b48a62', {roughness: 0.7}),
-  tile: mat('#c9c6bf', {roughness: 0.5}), tileDark: mat('#6f7378'), stone: mat('#8d8478'),
-  lawn: mat('#3f6b34'), lawn2: mat('#4b7a3c'), pave: mat('#55585c'), paveLight: mat('#7a7c7e'),
-  water: mat('#2f6ea3', {roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.9}),
-  leaf: mat('#2f5a2a'), leaf2: mat('#3b6e33'), trunk: mat('#5b4331'),
-  fabric: mat('#e7e1d6'), fabric2: mat('#3e4a5c'), dark: mat('#2a2d33'), car: mat('#c9ccd1', {roughness: 0.3, metalness: 0.4}),
-  glass: mat('#9fc3d9', {transparent: true, opacity: 0.35, roughness: 0.1}),
-  compound: mat('#b9b2a6'), deck: mat('#a07a55'),
+  wall: mat('#f2eee8'), wallTop: mat('#6d6a66'), plaster: mat('#c9c4bc'),
+  woodPanel: mat('#7a4f30', {roughness: 0.6}), woodLight: mat('#b8875a', {roughness: 0.6}), woodDark: mat('#3d2a1d', {roughness: 0.6}),
+  tile: mat('#d7d5d0', {roughness: 0.4}), stone: mat('#5b5650'), concrete: mat('#7d7f82'), roof: mat('#55585c'),
+  lawn: mat('#5c9a3a'), pave: mat('#9a9ea2'), road: mat('#3a3c40'),
+  water: mat('#2f7fb3', {roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.9}),
+  leaf: mat('#2f6a2a'), leaf2: mat('#4a8a36'), bamboo: mat('#6c9a3c'), trunk: mat('#5b4331'),
+  fabric: mat('#efeae2'), sofaGreen: mat('#7c8a3c'), fabricDark: mat('#4a4744'), grey: mat('#8e8c88'),
+  dark: mat('#2a2b2e'), car: mat('#d0d3d8', {roughness: 0.3, metalness: 0.4}), metal: mat('#3b3f45', {roughness: 0.5, metalness: 0.4}),
+  glass: mat('#9fc3d9', {transparent: true, opacity: 0.35, roughness: 0.1}), brick: mat('#b5643c'),
+  canopy: mat('#4b4e53', {transparent: true, opacity: 0.32, roughness: 0.8, depthWrite: false}),
 };
+const floorMats = {
+  marble: (w, d) => mat('#ffffff', {map: tex(marbleTex, w / 110, d / 110), roughness: 0.35}),
+  wood: (w, d) => mat('#ffffff', {map: tex(woodTex, w / 70, d / 70), roughness: 0.6}),
+  tile: () => M.tile,
+  carpet: (w, d) => mat('#ffffff', {map: tex(carpetTex, w / 60, d / 60)}),
+  pave: (w, d) => mat('#ffffff', {map: tex(paverTex, w / 90, d / 90)}),
+  grass: (w, d) => mat('#ffffff', {map: tex(grassTex, w / 80, d / 80)}),
+};
+
+// plan px -> world: x right, z toward the viewer (front of the house = bottom of the drawing)
+const WALL_H = 62, SLAB = 4, WALL_T = 5;
 function box(w, h, d, m, x, y, z, cast = true) {
   const g = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
   g.position.set(x, y, z); g.castShadow = cast; g.receiveShadow = true; T.add(g); return g;
 }
-function slab(x1, z1, x2, z2, m, y = 0, h = SLAB) { return box(x2 - x1, h, z2 - z1, m, (x1 + x2) / 2, y + h / 2, (z1 + z2) / 2, false); }
-function wallsFor(r, m = M.wall, h = WALL_H) {
-  const [x1, z1, x2, z2] = r.rect, t = WALL_T;
-  const c = 1.2; // dark cap so wall tops read clearly from above
-  box(x2 - x1 + t, c, t, M.wallTop, (x1 + x2) / 2, h + SLAB + c / 2, z1, false);
-  box(x2 - x1 + t, c, t, M.wallTop, (x1 + x2) / 2, h + SLAB + c / 2, z2, false);
-  box(t, c, z2 - z1, M.wallTop, x1, h + SLAB + c / 2, (z1 + z2) / 2, false);
-  box(t, c, z2 - z1, M.wallTop, x2, h + SLAB + c / 2, (z1 + z2) / 2, false);
-  box(x2 - x1 + t, h, t, m, (x1 + x2) / 2, h / 2 + SLAB, z1);
-  box(x2 - x1 + t, h, t, m, (x1 + x2) / 2, h / 2 + SLAB, z2);
-  box(t, h, z2 - z1, m, x1, h / 2 + SLAB, (z1 + z2) / 2);
-  box(t, h, z2 - z1, m, x2, h / 2 + SLAB, (z1 + z2) / 2);
+function slab(x1, z1, x2, z2, m, y = 0, h = SLAB) {
+  const mm = typeof m === 'function' ? m(x2 - x1, z2 - z1) : m;
+  return box(x2 - x1, h, z2 - z1, mm, (x1 + x2) / 2, y + h / 2, (z1 + z2) / 2, false);
 }
-function tree(x, z, s = 1, palm = false) {
-  if (palm) {
-    box(3 * s, 70 * s, 3 * s, M.trunk, x, 35 * s, z);
-    for (let i = 0; i < 7; i++) {
-      const f = new THREE.Mesh(new THREE.ConeGeometry(5 * s, 34 * s, 4), M.leaf2);
-      const a = i / 7 * Math.PI * 2;
-      f.position.set(x + Math.cos(a) * 13 * s, 68 * s, z + Math.sin(a) * 13 * s);
-      f.rotation.z = Math.cos(a) * 1.25; f.rotation.x = -Math.sin(a) * 1.25; f.castShadow = true; T.add(f);
-    }
-    return;
+function polySlab(pts, m, y = 0, h = 3) {
+  const s = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, z)));
+  const g = new THREE.ExtrudeGeometry(s, {depth: h, bevelEnabled: false});
+  g.rotateX(Math.PI / 2); g.translate(0, y + h, 0);
+  // planar UVs from world x/z so textures tile evenly
+  const pos = g.attributes.position, uv = g.attributes.uv;
+  for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / 80, pos.getZ(i) / 80);
+  const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; T.add(mesh); return mesh;
+}
+
+// ---- walls: open-plan rooms lose the walls they share with each other ----
+const OPEN = new Set(['passage', 'study', 'kitchen', 'family', 'dining', 'living', 'passage1f', 'stair']);
+const rooms = P.rooms.filter(r => r.floor === FLOOR);
+const openRooms = rooms.filter(r => OPEN.has(r.id));
+function sharedWithOpen(r, side) {
+  if (!OPEN.has(r.id)) return [];
+  const [x1, z1, x2, z2] = r.rect, segs = [];
+  for (const o of openRooms) {
+    if (o === r) continue;
+    const [a1, b1, a2, b2] = o.rect;
+    if (side === 'top' && Math.abs(b2 - z1) < 3) segs.push([Math.max(x1, a1), Math.min(x2, a2)]);
+    if (side === 'bottom' && Math.abs(b1 - z2) < 3) segs.push([Math.max(x1, a1), Math.min(x2, a2)]);
+    if (side === 'left' && Math.abs(a2 - x1) < 3) segs.push([Math.max(z1, b1), Math.min(z2, b2)]);
+    if (side === 'right' && Math.abs(a1 - x2) < 3) segs.push([Math.max(z1, b1), Math.min(z2, b2)]);
   }
+  return segs.filter(([a, b]) => b - a > 4);
+}
+function subtract(a, b, cuts) {
+  let parts = [[a, b]];
+  for (const [c1, c2] of cuts) parts = parts.flatMap(([p1, p2]) => (c2 <= p1 || c1 >= p2) ? [[p1, p2]] : [[p1, c1], [c2, p2]].filter(([u, v]) => v - u > 2));
+  return parts;
+}
+function wallRun(horizontal, fixed, a, b, h, m) {
+  const t = WALL_T, len = b - a + t, mid = (a + b) / 2;
+  if (horizontal) { box(len, h, t, m, mid, h / 2 + SLAB, fixed); box(len, 1.2, t, M.wallTop, mid, h + SLAB + .6, fixed, false); }
+  else { box(t, h, len, m, fixed, h / 2 + SLAB, mid); box(t, 1.2, len, M.wallTop, fixed, h + SLAB + .6, mid, false); }
+}
+function wallsFor(r, h = WALL_H) {
+  const [x1, z1, x2, z2] = r.rect;
+  for (const [a, b] of subtract(x1, x2, sharedWithOpen(r, 'top'))) wallRun(true, z1, a, b, h, M.wall);
+  for (const [a, b] of subtract(x1, x2, sharedWithOpen(r, 'bottom'))) wallRun(true, z2, a, b, h, M.wall);
+  for (const [a, b] of subtract(z1, z2, sharedWithOpen(r, 'left'))) wallRun(false, x1, a, b, h, M.wall);
+  for (const [a, b] of subtract(z1, z2, sharedWithOpen(r, 'right'))) wallRun(false, x2, a, b, h, M.wall);
+}
+
+// ---------- furniture ----------
+function grp(x, z, rot = 0) { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rot; T.add(g); return g; }
+function part(g, w, h, d, m, x, y, z) { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y + SLAB, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; }
+function bed(x, z, rot = 0, w = 70, d = 80) {
+  const g = grp(x, z, rot);
+  part(g, w, 9, d, M.woodDark, 0, 4.5, 0); part(g, w - 4, 6, d - 8, M.fabric, 0, 12, 3);
+  part(g, w - 4, 2, d * 0.35, M.fabricDark, 0, 16, d * 0.25); // throw
+  part(g, w + 10, 28, 4, M.woodPanel, 0, 14, -d / 2); // headboard wall panel
+  part(g, w / 2 - 6, 4, 12, M.fabric, -w / 4, 17, -d / 2 + 10); part(g, w / 2 - 6, 4, 12, M.fabric, w / 4, 17, -d / 2 + 10);
+  part(g, 12, 10, 12, M.woodDark, -w / 2 - 9, 5, -d / 2 + 8); part(g, 12, 10, 12, M.woodDark, w / 2 + 9, 5, -d / 2 + 8);
+}
+function wardrobe(x, z, len, rot = 0) { const g = grp(x, z, rot); part(g, len, 50, 12, M.woodLight, 0, 25, 0); }
+function sofa(x, z, rot = 0, len = 80, m = M.sofaGreen) {
+  const g = grp(x, z, rot);
+  part(g, len, 10, 26, m, 0, 5, 0); part(g, len, 22, 7, m, 0, 11, -10); part(g, 7, 16, 26, m, -len / 2, 8, 0); part(g, 7, 16, 26, m, len / 2, 8, 0);
+}
+function chair(x, z, m = M.fabric) { const g = grp(x, z); part(g, 18, 9, 18, m, 0, 4.5, 0); part(g, 18, 14, 4, m, 0, 9, -7); }
+function dining(x, z) {
+  const g = grp(x, z); part(g, 90, 3, 34, M.woodDark, 0, 22, 0); part(g, 4, 21, 4, M.dark, -38, 10, 0); part(g, 4, 21, 4, M.dark, 38, 10, 0);
+  [-28, 0, 28].forEach(dx => { part(g, 13, 12, 13, M.fabric, dx, 6, -26); part(g, 13, 12, 13, M.fabric, dx, 6, 26); });
+}
+function kitchen(x1, z1, x2, z2) {
+  const g = grp(0, 0);
+  part(g, x2 - x1, 22, 16, M.grey, (x1 + x2) / 2, 11, z1 + 8); part(g, 16, 22, z2 - z1, M.grey, x2 - 8, 11, (z1 + z2) / 2);
+  part(g, x2 - x1, 1.5, 16, M.dark, (x1 + x2) / 2, 22.5, z1 + 8); // counter top
+  part(g, 50, 22, 22, M.woodLight, (x1 + x2) / 2 - 10, 11, z2 - 30); // island
+}
+function tvUnit(x, z, len, rot = 0) { const g = grp(x, z, rot); part(g, len, 10, 12, M.woodDark, 0, 5, 0); part(g, len * 0.6, 22, 2, M.dark, 0, 26, -3); part(g, len + 10, 40, 2, M.woodPanel, 0, 20, -7); }
+function stairs(x, z, n, stepW, stepD, rise, dir = 1) { for (let i = 0; i < n; i++) box(stepD, 3, stepW, M.woodLight, x + dir * i * stepD, SLAB + 2 + i * rise, z); }
+function plantPot(x, z, s = 1) { box(10 * s, 12 * s, 10 * s, M.stone, x, 6 * s + SLAB, z); const c = new THREE.Mesh(new THREE.IcosahedronGeometry(9 * s, 0), M.leaf2); c.position.set(x, 20 * s + SLAB, z); c.castShadow = true; T.add(c); }
+
+// ---------- landscape ----------
+function tree(x, z, s = 1) {
   box(3 * s, 18 * s, 3 * s, M.trunk, x, 9 * s, z);
-  const c = new THREE.Mesh(new THREE.IcosahedronGeometry(15 * s, 1), Math.random() > .5 ? M.leaf : M.leaf2);
+  const c = new THREE.Mesh(new THREE.IcosahedronGeometry(15 * s, 1), rnd() > .5 ? M.leaf : M.leaf2);
   c.position.set(x, 28 * s, z); c.castShadow = true; c.receiveShadow = true; T.add(c);
 }
-function shrub(x, z, s = 1) {
-  const c = new THREE.Mesh(new THREE.IcosahedronGeometry(6 * s, 0), M.leaf2);
-  c.position.set(x, 5 * s, z); c.castShadow = true; T.add(c);
+function palm(x, z, s = 1) {
+  box(3 * s, 70 * s, 3 * s, M.trunk, x, 35 * s, z);
+  for (let i = 0; i < 7; i++) {
+    const f = new THREE.Mesh(new THREE.ConeGeometry(5 * s, 34 * s, 4), M.leaf2), a = i / 7 * Math.PI * 2;
+    f.position.set(x + Math.cos(a) * 13 * s, 68 * s, z + Math.sin(a) * 13 * s);
+    f.rotation.z = Math.cos(a) * 1.25; f.rotation.x = -Math.sin(a) * 1.25; f.castShadow = true; T.add(f);
+  }
 }
-function bed(x, z, rot = 0, w = 70, d = 80) {
-  const g = new THREE.Group();
-  const b = new THREE.Mesh(new THREE.BoxGeometry(w, 10, d), M.wood); b.position.y = 5 + SLAB;
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w - 4, 5, d - 6), M.fabric); m.position.y = 12 + SLAB; m.position.z = 2;
-  const hb = new THREE.Mesh(new THREE.BoxGeometry(w, 22, 4), M.wood); hb.position.set(0, 11 + SLAB, -d / 2);
-  const p1 = new THREE.Mesh(new THREE.BoxGeometry(w / 2 - 6, 4, 12), M.fabric2); p1.position.set(-w / 4, 16 + SLAB, -d / 2 + 10);
-  const p2 = p1.clone(); p2.position.x = w / 4;
-  [b, m, hb, p1, p2].forEach(o => { o.castShadow = o.receiveShadow = true; g.add(o); });
-  g.position.set(x, 0, z); g.rotation.y = rot; T.add(g);
+function bamboo(x, z, n = 5) { for (let i = 0; i < n; i++) { const dx = (rnd() - .5) * 14, dz = (rnd() - .5) * 14, h = 55 + rnd() * 25; box(1.6, h, 1.6, M.bamboo, x + dx, h / 2, z + dz); const c = new THREE.Mesh(new THREE.ConeGeometry(6, 22, 5), M.leaf2); c.position.set(x + dx, h, z + dz); c.castShadow = true; T.add(c); } }
+function shrub(x, z, s = 1) { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(6 * s, 0), M.leaf2); c.position.set(x, 5 * s, z); c.castShadow = true; T.add(c); }
+
+// site (plan px). The plot narrows towards the back on the right, per the landscape drawing.
+const SITE = [[60, 70], [690, 70], [715, 400], [715, 1000], [60, 1000]];
+function site() {
+  polySlab(SITE, floorMats.pave(655, 930), -3, 3);
+  // side planting strip along the right boundary
+  polySlab([[690, 110], [700, 110], [705, 400], [705, 960], [690, 960], [690, 400]], floorMats.grass(20, 850), 0, 1.5);
+  // curved front lawn, bottom-left corner
+  const cx = 330, cz = 700, r = 315, lawn = [[60, 1000]];
+  for (let x = 60; x <= 345; x += 5) { const dx = x - cx, z = Math.abs(dx) < r ? cz + Math.sqrt(r * r - dx * dx) : cz; lawn.push([x, Math.min(Math.max(z, 860), 988)]); }
+  lawn.push([345, 1000]);
+  polySlab(lawn, floorMats.grass(300, 140), 0, 1.5);
+  // small curved lawn inside the jali wall, right of the gate
+  const q = [[545, 1000]]; for (let a = 0; a <= 90; a += 6) { const t = a * Math.PI / 180; q.push([545 + Math.sin(t) * 95, 1000 - Math.cos(t) * 75]); } q.push([715, 1000]); q.push([715, 925]);
+  polySlab([[545, 1000], [545, 925], [640, 925], [690, 960], [690, 1000]], floorMats.grass(150, 75), 0, 1.5);
+  // compound wall: solid sides and back, front = railing | gate | jali
+  const CW = 34;
+  slab(60, 66, 690, 72, M.plaster, -3, CW); slab(56, 66, 62, 1004, M.plaster, -3, CW);
+  const right = new THREE.Mesh(new THREE.BoxGeometry(6, CW, 330), M.plaster); right.position.set(702, CW / 2 - 3, 235); right.rotation.y = Math.atan2(25, 330); right.castShadow = true; T.add(right);
+  slab(712, 400, 718, 1004, M.plaster, -3, CW);
+  // front left: low wall with vertical bars
+  slab(60, 996, 350, 1004, M.plaster, -3, 14);
+  for (let x = 64; x < 350; x += 6) box(1.2, 22, 1.2, M.metal, x, 22, 1000, false);
+  box(290, 1.5, 2, M.metal, 205, 33, 1000, false);
+  // gate pillars (stone) and sliding gate with bars
+  box(12, 44, 12, M.stone, 355, 19, 1000); box(12, 44, 12, M.stone, 540, 19, 1000);
+  box(178, 30, 3, M.metal, 447, 15, 1001); for (let x = 362; x < 534; x += 8) box(1.4, 36, 2, M.dark, x, 18, 999, false);
+  // front right: white breeze-block jali
+  const jm = mat('#ffffff', {map: tex(jaliTex, 6, 2)});
+  box(170, 44, 8, jm, 630, 19, 1000);
+  // road in front
+  slab(0, 1006, 800, 1060, M.road, -6, 2);
 }
-function sofaL(x, z) {
-  box(90, 12, 26, M.fabric2, x, 6 + SLAB, z); box(90, 22, 6, M.fabric2, x, 11 + SLAB, z - 13);
-  box(26, 12, 60, M.fabric2, x - 45, 6 + SLAB, z + 17); box(22, 6, 40, M.woodLight, x + 5, 3 + SLAB, z + 35);
+
+// ---------- build the floor ----------
+const GF_H = 95;
+const roomFloor = (r) => {
+  if (/bath|toilet|wash|mep|workarea/.test(r.id)) return floorMats.tile;
+  if (r.id === 'prayer') return floorMats.carpet;
+  if (/bedroom/.test(r.id)) return floorMats.wood;
+  return floorMats.marble;
+};
+
+if (FLOOR === 'first') {
+  // ground floor shown as a solid block under the first floor, with the landscape around it
+  const ctx = new THREE.Group(); ctx.position.y = -GF_H; scene.add(ctx); T = ctx;
+  site();
+  for (const r of P.rooms.filter(r => r.floor === 'ground')) {
+    const [x1, z1, x2, z2] = r.rect, k = r.kind || 'indoor';
+    if (k === 'indoor') box(x2 - x1 + WALL_T, GF_H, z2 - z1 + WALL_T, [M.wall, M.wall, M.roof, M.wall, M.wall, M.wall], (x1 + x2) / 2, GF_H / 2, (z1 + z2) / 2);
+    else if (k === 'water') slab(x1 + 6, z1 + 6, x2 - 6, z2 - 6, M.water, 0, 2);
+    else if (r.id === 'porch') carModel((x1 + x2) / 2, (z1 + z2) / 2 + 10);
+    else if (r.id === 'courtyard_l') { slab(x1, z1, x2, z2, floorMats.grass, 0, 2); bamboo(x1 + 40, (z1 + z2) / 2); bamboo(x2 - 40, (z1 + z2) / 2); }
+  }
+  frontLandscaping();
+  T = scene;
+  slab(152, 98, 598, 792, M.roof, -2, 2); slab(68, 98, 152, 300, M.roof, -2, 2);
+} else {
+  site();
 }
-function dining(x, z) {
-  box(90, 4, 40, M.woodLight, x, 22 + SLAB, z);
-  [-30, 0, 30].forEach(dx => { box(12, 14, 12, M.dark, x + dx, 7 + SLAB, z - 28); box(12, 14, 12, M.dark, x + dx, 7 + SLAB, z + 28); });
-}
-function counterL(x1, z1, x2, z2) { box(x2 - x1, 22, 16, M.dark, (x1 + x2) / 2, 11 + SLAB, z1 + 8); box(16, 22, z2 - z1, M.dark, x2 - 8, 11 + SLAB, (z1 + z2) / 2); }
-function car(x, z) {
+
+function carModel(x, z) {
   box(44, 14, 92, M.car, x, 9, z); box(38, 12, 48, M.car, x, 22, z + 6); box(39, 9, 30, M.glass, x, 23, z - 18, false);
   [[-20, -30], [20, -30], [-20, 30], [20, 30]].forEach(([dx, dz]) => box(6, 12, 14, M.dark, x + dx, 6, z + dz));
 }
-
-const rooms = P.rooms.filter(r => r.floor === FLOOR);
-const [cx0, cy0, cw, ch] = P.floors[FLOOR].crop;
-
-// ---- site ----
-const GF_H = 95; // first-floor view: the ground floor sits below as a solid block
-if (FLOOR === 'first') {
-  const ctx = new THREE.Group(); ctx.position.y = -GF_H; scene.add(ctx); T = ctx;
-  slab(60, 70, 715, 1000, M.lawn, -6, 4);
-  for (const r of P.rooms.filter(r => r.floor === 'ground')) {
-    const [x1, z1, x2, z2] = r.rect, k = r.kind || 'indoor';
-    if (k === 'indoor') box(x2 - x1 + WALL_T, GF_H, z2 - z1 + WALL_T, [M.brick, M.brick, M.wallTop, M.brick, M.brick, M.brick], (x1 + x2) / 2, GF_H / 2, (z1 + z2) / 2);
-    else if (k === 'water') slab(x1, z1, x2, z2, M.water, 0, 2);
-    else if (r.id === 'porch') { slab(x1, z1, x2, z2, M.paveLight); car((x1 + x2) / 2, (z1 + z2) / 2 + 10); }
-    else slab(x1, z1, x2, z2, r.id === 'sitout' ? M.stone : M.lawn2, -2, 3);
-  }
-  [[60, 70, 715, 74], [60, 996, 715, 1000], [60, 70, 64, 1000], [711, 70, 715, 1000]].forEach(([a, b, c, d]) => slab(a, b, c, d, M.compound, -2, 14));
-  [[120, 935], [200, 950], [250, 915]].forEach(([x, z]) => tree(x, z, 1.1));
-  [[650, 420, true], [660, 560, false], [660, 760, true], [650, 880, false], [690, 300, false], [560, 95, true], [320, 95, false], [118, 330, true], [118, 600, false]].forEach(([x, z, p]) => tree(x, z, 1, p));
-  // roof slab of the ground floor around the first-floor rooms
-  T = scene;
-  slab(152, 98, 598, 792, M.wallTop, -2, 2);
-  slab(68, 98, 152, 300, M.wallTop, -2, 2);
-}
-if (FLOOR === 'ground') {
-  slab(60, 70, 715, 1000, M.lawn, -6, 4);
-  slab(300, 985, 600, 1000, M.pave, -2, 2); // gate apron
-  // compound wall
-  [[60, 70, 715, 74], [60, 996, 715, 1000], [60, 70, 64, 1000], [711, 70, 715, 1000]].forEach(([a, b, c, d]) => slab(a, b, c, d, M.compound, -2, 14));
+function frontLandscaping() {
+  // planter strip in front of the house and the planter cut-out under the canopy
+  slab(450, 800, 560, 820, floorMats.grass, 0, 6); for (let x = 458; x < 556; x += 14) shrub(x, 810, 0.9);
+  slab(380, 860, 408, 930, floorMats.grass, 0, 6); bamboo(394, 880, 4); bamboo(394, 915, 3);
+  // bamboo along the right boundary and palms at the back
+  for (let z = 460; z < 940; z += 70) bamboo(697, z, 3);
+  palm(100, 90); palm(560, 92); palm(680, 130);
+  tree(85, 940, 0.9); for (let x = 70; x < 340; x += 26) shrub(x, 990, 0.7);
 }
 
 for (const r of rooms) {
   const k = r.kind || 'indoor';
   const [x1, z1, x2, z2] = r.rect;
-  if (r.poly) {
-    // terrace polygon: draw as union of rects approximating the polygon
-    slab(295, 98, 655, 212, M.deck); slab(365, 212, 655, 335, M.deck); slab(515, 335, 655, 610, M.deck);
-    // parapet
+  if (r.poly) { // first-floor open terrace
+    const deck = floorMats.wood;
+    slab(295, 98, 655, 212, deck); slab(365, 212, 655, 335, deck); slab(515, 335, 655, 610, deck);
     [[295, 96, 657, 99], [654, 96, 657, 612], [515, 608, 657, 612]].forEach(([a, b, c, d]) => slab(a, b, c, d, M.wall, 0, 22));
     continue;
   }
-  if (k === 'water') { slab(x1, z1, x2, z2, M.stone, -2, 3); slab(x1 + 6, z1 + 6, x2 - 6, z2 - 6, M.water, 0, 2); continue; }
-  if (k === 'void') { slab(x1, z1, x2, z2, M.dark, -1, 2); [[x1, z1, x2, z1 + 3], [x1, z2 - 3, x2, z2], [x1, z1, x1 + 3, z2], [x2 - 3, z1, x2, z2]].forEach(([a, b, c, d]) => slab(a, b, c, d, M.wall, 0, 26)); continue; }
+  if (k === 'water') { slab(x1, z1, x2, z2, M.stone, 0, 3); slab(x1 + 6, z1 + 6, x2 - 6, z2 - 6, M.water, 0, 4); continue; }
+  if (k === 'void') { slab(x1, z1, x2, z2, floorMats.marble(x2 - x1, z2 - z1), -90, 2); [[x1, z1, x2, z1 + 3], [x1, z2 - 3, x2, z2], [x1, z1, x1 + 3, z2], [x2 - 3, z1, x2, z2]].forEach(([a, b, c, d]) => slab(a, b, c, d, M.metal, 0, 24)); continue; }
   if (k === 'outdoor') {
-    const id = r.id;
-    if (id === 'porch') { slab(x1, z1, x2, z2, M.paveLight); car((x1 + x2) / 2, (z1 + z2) / 2 + 10); box(14, 70, 14, M.stone, x2 - 10, 35, z2 - 10); }
-    else if (id === 'sitout') { slab(x1, z1, x2, z2, M.stone); [0, 1, 2].forEach(i => slab(x1 + 60, z2 + i * 6, x2 - 40, z2 + 6 + i * 6, M.paveLight, -2 - i * 1.5, 3)); }
-    else if (id === 'balcony') { slab(x1, z1, x2, z2, M.deck); [[x1, z2 - 3, x2, z2], [x1, z1, x1 + 3, z2], [x2 - 3, z1, x2, z2]].forEach(([a, b, c, d]) => slab(a, b, c, d, M.wood, 0, 26)); }
-    else { slab(x1, z1, x2, z2, M.lawn2, -2, 3); }
+    if (r.id === 'porch') { carModel((x1 + x2) / 2, (z1 + z2) / 2 + 10); box(16, 74, 16, M.stone, x2 - 12, 37, z1 + 30); }
+    else if (r.id === 'sitout') { slab(x1, z1, x2, z2, floorMats.marble); [0, 1, 2].forEach(i => slab(x1 + 50, z2 + i * 6, x2 - 30, z2 + 6 + i * 6, M.tile, -i * 1.3, 3)); chair(x1 + 40, z1 + 40, M.woodLight); chair(x1 + 70, z1 + 40, M.woodLight); }
+    else if (r.id === 'balcony') { slab(x1, z1, x2, z2, floorMats.wood); for (let x = x1 + 3; x < x2; x += 6) box(1.2, 26, 1.2, M.metal, x, 13, z2 - 2, false); box(x2 - x1, 1.5, 2, M.metal, (x1 + x2) / 2, 26, z2 - 2, false); }
+    else if (r.id === 'courtyard_l') { slab(x1, z1, x2, z2, floorMats.grass, 0, 2); bamboo(x1 + 30, (z1 + z2) / 2); bamboo((x1 + x2) / 2, (z1 + z2) / 2, 4); bamboo(x2 - 30, (z1 + z2) / 2); }
+    else if (r.id === 'garden_ff') { slab(x1, z1, x2, z2, floorMats.grass, 0, 6); for (let x = x1 + 12; x < x2; x += 18) shrub(x, (z1 + z2) / 2, 1); }
+    else slab(x1, z1, x2, z2, floorMats.grass, 0, 1.5);
     continue;
   }
-  const floorMat = /bath|toilet|ctoilet|wash|kitchen|mep|workarea/.test(r.id) ? M.tile : (/passage|study|stair/.test(r.id) ? M.paveLight : M.wood);
-  slab(x1, z1, x2, z2, floorMat);
-  wallsFor(r, M.wall, r.minor ? WALL_H * 0.9 : WALL_H);
+  slab(x1, z1, x2, z2, roomFloor(r));
+  wallsFor(r, r.minor ? WALL_H * 0.9 : WALL_H);
 }
 
-// furniture + landscaping
 if (FLOOR === 'ground') {
-  bed(160, 205, 0); bed(215, 475, -Math.PI / 2, 66, 76);
-  sofaL(260, 690); dining(508, 635); counterL(430, 255, 590, 330);
-  box(80, 14, 14, M.dark, 508, 7 + SLAB, 420); box(50, 10, 26, M.fabric2, 508, 5 + SLAB, 470); // family TV + sofa
-  box(40, 10, 30, M.woodLight, 375, 5 + SLAB, 285); // study desk
-  // family-living courtyard planters
-  [[460, 520], [560, 520]].forEach(([x, z]) => { slab(x - 22, z - 20, x + 22, z + 20, M.lawn2, 0, 6); shrub(x, z, 1.6); });
-  // courtyard between bedroom 1 and living
-  for (let i = 0; i < 3; i++) tree(185 + i * 58, 593, 1.05);
-  // garden & perimeter
-  [[120, 935], [200, 950], [250, 915]].forEach(([x, z]) => tree(x, z, 1.1));
-  [[118, 330, true], [118, 600, false], [650, 420, true], [660, 560, false], [660, 760, true], [650, 880, false], [690, 300, false], [560, 95, true], [320, 95, false]].forEach(([x, z, p]) => tree(x, z, 1, p));
-  for (let x = 120; x < 300; x += 22) shrub(x, 987, 0.8);
-  for (let z = 820; z < 980; z += 24) shrub(612, z, 0.9);
+  frontLandscaping();
+  // the big angled canopy over the front yard (drawn see-through so the rooms stay visible)
+  const can = polySlab([[150, 790], [600, 790], [600, 930], [150, 860]], M.canopy, 88, 3); can.castShadow = false;
+  // interiors, after the concept presentation
+  bed(160, 200, 0); wardrobe(110, 290, 60);                 // bedroom 2
+  bed(220, 480, -Math.PI / 2, 66, 76); wardrobe(160, 420, 50, Math.PI / 2); // bedroom 1
+  sofa(220, 765, Math.PI, 80); chair(205, 690); chair(240, 690); plantPot(320, 650); // living
+  dining(508, 632);
+  kitchen(430, 248, 590, 330);
+  tvUnit(508, 410, 70); sofa(520, 455, Math.PI, 60, M.fabricDark);  // family living
+  stairs(440, 535, 9, 50, 14, 6);                                     // stair up from family living
+  box(36, 3, 22, M.woodLight, 378, 24 + SLAB, 270); chair(378, 290, M.dark);    // study desk
+  box(30, 3, 30, M.woodDark, 470, 6, 180);                            // prayer low table
 } else {
-  bed(140, 180, 0, 66, 76); bed(215, 405, -Math.PI / 2, 66, 76);
-  // stair steps
-  for (let i = 0; i < 10; i++) box(14, 3, 60, M.paveLight, 375 + i * 14, 2 + i * 4, 372);
-  // terrace furniture
-  box(50, 4, 30, M.woodLight, 520, 18, 200); [[495, 200], [545, 200]].forEach(([x, z]) => box(14, 12, 14, M.dark, x, 8, z));
-  [[600, 140], [600, 260], [600, 450]].forEach(([x, z]) => { slab(x - 14, z - 14, x + 14, z + 14, M.stone, 0, 14); shrub(x, z + 0, 1.2); });
-  tree(170, 500, 0.7); tree(230, 505, 0.6);
+  bed(140, 178, 0, 66, 76); wardrobe(180, 245, 50);
+  bed(220, 405, -Math.PI / 2, 66, 76); wardrobe(150, 350, 40, Math.PI / 2);
+  for (let i = 0; i < 10; i++) box(14, 3, 60, M.woodLight, 375 + i * 14, 2 + i * 4 + SLAB, 372); // stair
+  box(50, 3, 30, M.woodLight, 520, 18 + SLAB, 200); chair(495, 200, M.dark); chair(545, 200, M.dark);
+  [[600, 140], [600, 260], [600, 450], [560, 590]].forEach(([x, z]) => plantPot(x, z, 1.3));
 }
 
-// ---- lights ----
-scene.add(new THREE.HemisphereLight('#c9d6ff', '#2a2218', 1.1));
-const sun = new THREE.DirectionalLight('#fff1dc', 2.2);
-sun.position.set(-250, 600, 300); sun.target.position.set(380, 0, 540);
+// ---------- lights ----------
+scene.add(new THREE.HemisphereLight('#dfe8ff', '#3a3024', 1.15));
+const sun = new THREE.DirectionalLight('#fff3e2', 2.1);
+sun.position.set(-250, 650, 320); sun.target.position.set(380, 0, 540);
 sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
-Object.assign(sun.shadow.camera, {left: -700, right: 700, top: 700, bottom: -700, near: 1, far: 2000});
+Object.assign(sun.shadow.camera, {left: -750, right: 750, top: 750, bottom: -750, near: 1, far: 2200});
 sun.shadow.bias = -0.0008; scene.add(sun, sun.target);
 
-// ---- camera: isometric-ish, from the front-left ----
+// ---------- camera: isometric-ish, from the front-left ----------
+const [cx0, cy0, cw, ch] = P.floors[FLOOR].crop;
 const center = new THREE.Vector3(cx0 + cw / 2, 0, cy0 + ch / 2);
-const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 5000);
-const yaw = THREE.MathUtils.degToRad(+(params.get('yaw') || 28)), pitch = THREE.MathUtils.degToRad(+(params.get('pitch') || 52));
-const dist = 2000;
+const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 6000);
+const yaw = THREE.MathUtils.degToRad(+(params.get('yaw') || 14)), pitch = THREE.MathUtils.degToRad(+(params.get('pitch') || 56));
+const dist = 2400;
 cam.position.set(center.x - Math.sin(yaw) * Math.cos(pitch) * dist, Math.sin(pitch) * dist, center.z + Math.cos(yaw) * Math.cos(pitch) * dist);
-cam.lookAt(center);
-// fit: project site corners and size frustum
-cam.updateMatrixWorld();
+cam.lookAt(center); cam.updateMatrixWorld();
 const pts = [];
-const site = [60, 70, 715, 1000];
-for (const x of [site[0], site[2]]) for (const z of [site[1], site[3]]) for (const y of (FLOOR === 'ground' ? [0, 90] : [-GF_H, 90])) pts.push(new THREE.Vector3(x, y, z).applyMatrix4(cam.matrixWorldInverse));
-let minX = Math.min(...pts.map(p => p.x)), maxX = Math.max(...pts.map(p => p.x)), minY = Math.min(...pts.map(p => p.y)), maxY = Math.max(...pts.map(p => p.y));
-const pad = 10; minX -= pad; maxX += pad; minY -= pad; maxY += pad;
-const aspect = W / H, sw = maxX - minX, sh = maxY - minY;
-let hw = sw / 2, hh = sh / 2; if (hw / hh > aspect) hh = hw / aspect; else hw = hh * aspect;
+for (const [x, z] of [[56, 66], [718, 66], [56, 1010], [718, 1010]]) for (const y of (FLOOR === 'ground' ? [0, 70] : [-GF_H, 70])) pts.push(new THREE.Vector3(x, y, z).applyMatrix4(cam.matrixWorldInverse));
+let minX = Math.min(...pts.map(p => p.x)) - 8, maxX = Math.max(...pts.map(p => p.x)) + 8, minY = Math.min(...pts.map(p => p.y)) - 8, maxY = Math.max(...pts.map(p => p.y)) + 8;
+const aspect = W / H; let hw = (maxX - minX) / 2, hh = (maxY - minY) / 2; if (hw / hh > aspect) hh = hw / aspect; else hw = hh * aspect;
 const mx = (minX + maxX) / 2, my = (minY + maxY) / 2;
-Object.assign(cam, {left: mx - hw, right: mx + hw, top: my + hh, bottom: my - hh});
-cam.updateProjectionMatrix();
+Object.assign(cam, {left: mx - hw, right: mx + hw, top: my + hh, bottom: my - hh}); cam.updateProjectionMatrix();
 
 renderer.render(scene, cam);
 
-// project room floor quads + markers to image percentages
+// ---------- hotspot geometry for the dashboard ----------
 const proj = (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(cam); return [+((v.x + 1) / 2 * 100).toFixed(2), +((1 - v.y) / 2 * 100).toFixed(2)]; };
 const out = {rooms: {}, markers: []};
-for (const r of rooms) {
-  const [x1, z1, x2, z2] = r.rect, y = SLAB + 1;
-  out.rooms[r.id] = [proj(x1, y, z1), proj(x2, y, z1), proj(x2, y, z2), proj(x1, y, z2)];
-}
+for (const r of rooms) { const [x1, z1, x2, z2] = r.rect, y = SLAB + 1; out.rooms[r.id] = [proj(x1, y, z1), proj(x2, y, z1), proj(x2, y, z2), proj(x1, y, z2)]; }
 for (const m of P.markers) if (m[0] === FLOOR) out.markers.push([m[1], ...proj(m[2], 30, m[3])]);
 window.__out = out; window.__done = true;
 </script></body></html>
