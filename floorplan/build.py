@@ -247,9 +247,57 @@ THREE_D = os.path.join(HERE, "3d")
 def load_3d(floor_key):
     with open(os.path.join(THREE_D, f"{floor_key}.json")) as fh:
         proj = json.load(fh)
-    with open(os.path.join(THREE_D, f"{floor_key}.jpg"), "rb") as fh:
-        img = "data:image/jpeg;base64," + base64.b64encode(fh.read()).decode()
-    return proj, img
+    imgs = {}
+    for mode in ("night", "lit"):
+        with open(os.path.join(THREE_D, f"{floor_key}-{mode}.webp"), "rb") as fh:
+            imgs[mode] = "data:image/webp;base64," + base64.b64encode(fh.read()).decode()
+    return proj, imgs
+
+
+# Night-mode look, after the "100% floorplan" style: a dark render, and each room shows
+# the lights-on render, cut to the room's outline, while any of its lights is on.
+ROOM_3D_TEMPLATE = {
+    "template": "fp_room",
+    "label": (
+        "[[[\n"
+        "  const ts = variables.temp && states[variables.temp];\n"
+        "  return ts && !isNaN(parseFloat(ts.state)) ? `${parseFloat(ts.state).toFixed(1)}°` : '';\n"
+        "]]]"
+    ),
+    "styles": {
+        "card": [{"background": "none"}, {"box-shadow": "none"}],
+        "name": [{"font-size": "10px"}, {"font-weight": "500"}, {"letter-spacing": "0.04em"},
+                 {"text-transform": "uppercase"}, {"color": "rgba(255,255,255,0.85)"}],
+        "label": [{"font-size": "15px"}, {"font-weight": "300"}, {"color": "#ffffff"}],
+    },
+}
+
+
+def lit_template(img):
+    return {
+        "show_name": False, "show_icon": False, "show_state": False, "show_label": False,
+        "tap_action": {"action": "none"}, "hold_action": {"action": "none"},
+        "styles": {"card": [
+            {"height": "100%"}, {"width": "100%"}, {"padding": "0"}, {"border": "none"},
+            {"border-radius": "0"}, {"box-shadow": "none"}, {"background": "none"},
+            {"background-image": f"url('{img}')"}, {"background-size": "100% 100%"},
+            {"opacity": "[[[ return variables.lights.some(e => states[e] && states[e].state === 'on') ? 1 : 0 ]]]"},
+            {"transition": "opacity 0.6s ease"},
+        ]},
+        "variables": {"lights": []},
+    }
+
+
+def lit_overlay(floor_key, r, hull):
+    clip = ", ".join(f"{x}% {y}%" for x, y in hull)
+    return {
+        "type": "custom:button-card",
+        "template": f"fp_lit_{floor_key}",
+        "variables": {"lights": r.get("lights", [])},
+        "style": {"left": "0", "top": "0", "width": "100%", "min-width": "100%", "height": "100%",
+                  "transform": "none", "pointer-events": "none"},
+        "styles": {"card": [{"clip-path": f"polygon({clip})"}]},
+    }
 
 
 def room_card_3d(r, quad):
@@ -258,60 +306,103 @@ def room_card_3d(r, quad):
     left, top, w, h = min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)
     clip = ", ".join(f"{round((x - left) / w * 100, 1)}% {round((y - top) / h * 100, 1)}%" for x, y in quad)
     card = room_card(r)
+    card["template"] = "fp_room3d"
     card["style"] = {"left": f"{left:.2f}%", "top": f"{top:.2f}%", "width": f"{w:.2f}%",
                      "min-width": f"{w:.2f}%", "height": f"{h:.2f}%", "transform": "none"}
-    card["styles"] = {"card": [{"clip-path": f"polygon({clip})"}], **card.get("styles", {})}
-    if r.get("vertical"):
-        card.pop("styles")
-        card["styles"] = {"card": [{"clip-path": f"polygon({clip})"}]}
+    styles = card.get("styles", {})
+    styles["card"] = [{"clip-path": f"polygon({clip})"}]
+    card["styles"] = styles
     return card
 
 
+TRANSPARENT = {"style": "ha-card { background: none; border: none; box-shadow: none; }"}
+
+
 def floor_card_3d(floor_key):
-    proj, img = load_3d(floor_key)
+    proj, imgs = load_3d(floor_key)
+    lit_rooms = [r for r in ROOMS if r["floor"] == floor_key and r.get("lights")]
+    elements = [lit_overlay(floor_key, r, proj["hulls"][r["id"]]) for r in lit_rooms]
     rooms = [r for r in ROOMS if r["floor"] == floor_key and not r.get("minor")]
-    elements = [room_card_3d(r, proj["rooms"][r["id"]]) for r in rooms]
+    elements += [room_card_3d(r, proj["rooms"][r["id"]]) for r in rooms]
     icons = {m[1]: m[4] for m in MARKERS if m[0] == floor_key}
     for entity, x, y in proj["markers"]:
         if entity.startswith("camera."):
             continue  # cameras crowd the 3D view; they're on the room pages and the Plan view
         m = marker(floor_key, entity, 0, 0, icons.get(entity))
-        m["style"]["left"], m["style"]["top"] = f"{x}%", f"{y}%"
+        m["style"].update({"left": f"{x}%", "top": f"{y}%", "background": "rgba(120,70,210,0.45)",
+                           "box-shadow": "0 0 14px 3px rgba(170,100,255,0.55)", "color": "#ffffff"})
         elements.append(m)
-    return {"type": "picture-elements", "image": img, "elements": elements, "grid_options": {"columns": "full"}}
+    return {"type": "picture-elements", "image": imgs["night"], "elements": elements,
+            "grid_options": {"columns": "full"}, "card_mod": TRANSPARENT}, imgs["lit"]
+
+
+def hex_button(icon, name, **actions):
+    b = {
+        "type": "custom:button-card", "icon": icon, "name": name, "show_name": True,
+        "styles": {
+            "card": [{"height": "86px"}, {"width": "76px"}, {"padding": "0"}, {"border": "none"},
+                     {"clip-path": "polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%)"},
+                     {"background": "linear-gradient(160deg, rgba(64,200,220,0.42), rgba(20,90,120,0.55))"},
+                     {"margin": "0 auto"}],
+            "icon": [{"width": "26px"}, {"color": "#e6fbff"}],
+            "name": [{"font-size": "10px"}, {"color": "#d9f6ff"}, {"margin-top": "2px"}],
+        },
+    }
+    b.update(actions)
+    return b
 
 
 def dashboard():
+    all_lights = [e for r in ROOMS for e in r.get("lights", [])]
+    clock = {
+        "type": "custom:mushroom-template-card",
+        "primary": "{{ now().strftime('%H:%M') }}",
+        "secondary": "{{ now().strftime('%A, %d %B') }}",
+        "icon": "mdi:clock-outline", "icon_color": "cyan", "layout": "horizontal",
+        "tap_action": {"action": "none"}, "grid_options": {"columns": 6},
+        "card_mod": {"style": TRANSPARENT["style"] + " .primary { font-size: 28px !important; font-weight: 300 !important; }"},
+    }
+    weather = {"type": "tile", "entity": "weather.forecast_home", "grid_options": {"columns": 6}}
+    hexes = {
+        "type": "grid", "columns": 4, "square": False, "grid_options": {"columns": "full"},
+        "cards": [
+            hex_button("mdi:floor-plan", "Plan", tap_action={"action": "navigate", "navigation_path": "plan"}),
+            hex_button("mdi:lightbulb-group-off", "All off", tap_action={
+                "action": "perform-action", "perform_action": "homeassistant.turn_off",
+                "target": {"entity_id": all_lights}, "confirmation": {"text": "Turn off every light in the house?"}}),
+            hex_button("mdi:lock", "Door", entity="lock.front_door", tap_action={"action": "more-info"}),
+            hex_button("mdi:shield-home", "Alarm", entity="alarm_control_panel.alarmo", tap_action={"action": "more-info"}),
+        ],
+    }
     home = {
         "title": "Home",
         "path": "floorplan",
         "icon": "mdi:home-modern",
         "type": "sections",
         "max_columns": 2,
+        "background": "radial-gradient(ellipse at 40% 70%, #1f6f80 0%, #123f52 45%, #0a1a26 100%) fixed",
         "badges": [
             {"type": "entity", "entity": "person.hasif_muthanikkat", "show_entity_picture": True},
             {"type": "entity", "entity": "person.afeefa_shirin_chevappra", "show_entity_picture": True},
-            {"type": "entity", "entity": "weather.forecast_home"},
-            {"type": "entity", "entity": "alarm_control_panel.alarmo", "show_name": False},
-            {"type": "entity", "entity": "lock.front_door"},
         ],
-        "sections": [],
+        "sections": [{"type": "grid", "column_span": 2, "cards": [clock, weather, hexes]}],
     }
     plan2d = {"title": "Plan", "path": "plan", "icon": "mdi:floor-plan", "type": "sections", "max_columns": 2,
               "sections": []}
+    templates = {"fp_room": ROOM_TEMPLATE, "fp_room3d": ROOM_3D_TEMPLATE}
     for key, f in FLOORS.items():
         floor_lights = [e for r in ROOMS if r["floor"] == key for e in r.get("lights", [])]
-        count_tpl = "{{ %s | select('is_state', 'on') | list | count }} on" % floor_lights
-        header = [
-            {"type": "heading", "heading": f["title"], "heading_style": "title"},
-            {"type": "custom:mushroom-template-card", "primary": "Lights on", "secondary": count_tpl,
-             "icon": "mdi:lightbulb-group", "icon_color": "amber", "layout": "horizontal",
-             "tap_action": {"action": "none"}, "grid_options": {"columns": 12}},
-        ]
-        home["sections"].append({"type": "grid", "cards": header + [floor_card_3d(key)]})
-        plan2d["sections"].append({"type": "grid", "cards": [header[0], floor_card(key)]})
+        count_tpl = "{{ %s | select('is_state', 'on') | list | count }} lights on" % floor_lights
+        heading = {"type": "heading", "heading": f["title"], "heading_style": "title"}
+        count = {"type": "custom:mushroom-template-card", "primary": count_tpl, "icon": "mdi:lightbulb-group",
+                 "icon_color": "amber", "layout": "horizontal", "tap_action": {"action": "none"},
+                 "grid_options": {"columns": 12}, "card_mod": TRANSPARENT}
+        card, lit = floor_card_3d(key)
+        templates[f"fp_lit_{key}"] = lit_template(lit)
+        home["sections"].append({"type": "grid", "cards": [heading, count, card]})
+        plan2d["sections"].append({"type": "grid", "cards": [heading, floor_card(key)]})
     views = [home, plan2d] + [room_view(r) for r in ROOMS if not r.get("minor")]
-    return {"title": "Floorplan", "button_card_templates": {"fp_room": ROOM_TEMPLATE}, "views": views}
+    return {"title": "Floorplan", "button_card_templates": templates, "views": views}
 
 
 class Dumper(yaml.SafeDumper):

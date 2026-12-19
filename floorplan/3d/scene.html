@@ -11,15 +11,16 @@ const P = await (await fetch('plan.json')).json();
 const params = new URLSearchParams(location.search);
 const FLOOR = params.get('floor') || 'ground';
 const W = +(params.get('w') || 1100), H = +(params.get('h') || 1300);
+const MODE = params.get('mode') || 'day'; // day | night | lit
 
-const renderer = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true});
+const renderer = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true, alpha: MODE !== 'day'});
 renderer.setSize(W, H); renderer.setPixelRatio(1);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#0b0e13');
+scene.background = MODE === 'day' ? new THREE.Color('#0b0e13') : null;
 let T = scene; // current parent for new objects
 
 // ---------- textures (drawn on canvas, no external files) ----------
@@ -305,12 +306,35 @@ if (FLOOR === 'ground') {
 }
 
 // ---------- lights ----------
-scene.add(new THREE.HemisphereLight('#dfe8ff', '#3a3024', 1.15));
-const sun = new THREE.DirectionalLight('#fff3e2', 2.1);
-sun.position.set(-250, 650, 320); sun.target.position.set(380, 0, 540);
-sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
-Object.assign(sun.shadow.camera, {left: -750, right: 750, top: 750, bottom: -750, near: 1, far: 2200});
-sun.shadow.bias = -0.0008; scene.add(sun, sun.target);
+if (MODE === 'day') {
+  scene.add(new THREE.HemisphereLight('#dfe8ff', '#3a3024', 1.15));
+  const sun = new THREE.DirectionalLight('#fff3e2', 2.1);
+  sun.position.set(-250, 650, 320); sun.target.position.set(380, 0, 540);
+  sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
+  Object.assign(sun.shadow.camera, {left: -750, right: 750, top: 750, bottom: -750, near: 1, far: 2200});
+  sun.shadow.bias = -0.0008; scene.add(sun, sun.target);
+} else {
+  // night: dim blue moonlight; "lit" adds a warm light in every room
+  scene.add(new THREE.HemisphereLight('#6f8cc6', '#100c14', 0.32));
+  const moon = new THREE.DirectionalLight('#9fb6ff', 0.3);
+  moon.position.set(-250, 650, 320); moon.target.position.set(380, 0, 540);
+  moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048);
+  Object.assign(moon.shadow.camera, {left: -750, right: 750, top: 750, bottom: -750, near: 1, far: 2200});
+  scene.add(moon, moon.target);
+  if (MODE === 'lit') {
+    for (const r of rooms) {
+      const k = r.kind || 'indoor';
+      if (k === 'void' || k === 'water' || r.poly) continue;
+      const [x1, z1, x2, z2] = r.rect, area = (x2 - x1) * (z2 - z1);
+      const reach = Math.max(x2 - x1, z2 - z1) * 0.9 + 40;
+      const pl = new THREE.PointLight(k === 'outdoor' ? '#ffd9a0' : '#ffc47a', 7 + area / 3300, reach * 1.2, 0.6);
+      pl.position.set((x1 + x2) / 2, k === 'outdoor' ? 70 : WALL_H * 1.05, (z1 + z2) / 2); scene.add(pl);
+      // a soft second fill so big rooms light evenly
+      if (area > 25000) { const p2 = pl.clone(); p2.position.y = 30; p2.intensity *= 0.6; scene.add(p2); }
+    }
+    if (FLOOR === 'first') { const t = new THREE.PointLight('#ffd9a0', 20, 400, 0.6); t.position.set(560, 50, 300); scene.add(t); }
+  }
+}
 
 // ---------- camera: isometric-ish, from the front-left ----------
 const [cx0, cy0, cw, ch] = P.floors[FLOOR].crop;
@@ -333,6 +357,14 @@ renderer.render(scene, cam);
 const proj = (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(cam); return [+((v.x + 1) / 2 * 100).toFixed(2), +((1 - v.y) / 2 * 100).toFixed(2)]; };
 const out = {rooms: {}, markers: []};
 for (const r of rooms) { const [x1, z1, x2, z2] = r.rect, y = SLAB + 1; out.rooms[r.id] = [proj(x1, y, z1), proj(x2, y, z1), proj(x2, y, z2), proj(x1, y, z2)]; }
+// convex outline of each room including its walls, used to clip the lights-on overlay
+const hull = (P0) => { const p = P0.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [], up = []; for (const q of p) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+  for (const q of p.reverse()) { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); } return lo.slice(0, -1).concat(up.slice(0, -1)); };
+out.hulls = {};
+for (const r of rooms) { const [x1, z1, x2, z2] = r.rect, t = WALL_T / 2, k = r.kind || 'indoor', top = k === 'indoor' ? WALL_H : 8;
+  const c = []; for (const [x, z] of [[x1 - t, z1 - t], [x2 + t, z1 - t], [x2 + t, z2 + t], [x1 - t, z2 + t]]) { c.push(proj(x, 0, z)); c.push(proj(x, top, z)); }
+  out.hulls[r.id] = hull(c); }
 for (const m of P.markers) if (m[0] === FLOOR) out.markers.push([m[1], ...proj(m[2], 30, m[3])]);
 window.__out = out; window.__done = true;
 </script></body></html>
