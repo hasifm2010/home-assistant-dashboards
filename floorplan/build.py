@@ -10,6 +10,7 @@ Run: python3 floorplan/build.py
 """
 import os
 import base64
+import json
 import yaml
 
 from names import NAMES
@@ -111,7 +112,8 @@ ROOM_TEMPLATE = {
         "name": [
             {"font-size": "11px"},
             {"font-weight": "600"},
-            {"color": "#e6e9ef"},
+            {"color": "#ffffff"},
+            {"text-shadow": "0 1px 3px rgba(0,0,0,0.9), 0 0 8px rgba(0,0,0,0.6)"},
             {"white-space": "normal"},
             {"overflow": "visible"},
             {"text-overflow": "clip"},
@@ -119,8 +121,9 @@ ROOM_TEMPLATE = {
         ],
         "label": [
             {"font-size": "11px"},
-            {"color": "#aab3c2"},
+            {"color": "#e8ecf2"},
             {"margin-top": "2px"},
+            {"text-shadow": "0 1px 3px rgba(0,0,0,0.9)"},
         ],
     },
     "variables": {"lights": [], "temp": None},
@@ -237,11 +240,50 @@ def room_view(r):
     }
 
 
+# ---------------------------------------------------------------- 3D view
+THREE_D = os.path.join(HERE, "3d")
+
+
+def load_3d(floor_key):
+    with open(os.path.join(THREE_D, f"{floor_key}.json")) as fh:
+        proj = json.load(fh)
+    with open(os.path.join(THREE_D, f"{floor_key}.jpg"), "rb") as fh:
+        img = "data:image/jpeg;base64," + base64.b64encode(fh.read()).decode()
+    return proj, img
+
+
+def room_card_3d(r, quad):
+    """A room hotspot shaped like the room's floor in the 3D render."""
+    xs, ys = [p[0] for p in quad], [p[1] for p in quad]
+    left, top, w, h = min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)
+    clip = ", ".join(f"{round((x - left) / w * 100, 1)}% {round((y - top) / h * 100, 1)}%" for x, y in quad)
+    card = room_card(r)
+    card["style"] = {"left": f"{left:.2f}%", "top": f"{top:.2f}%", "width": f"{w:.2f}%",
+                     "min-width": f"{w:.2f}%", "height": f"{h:.2f}%", "transform": "none"}
+    card["styles"] = {"card": [{"clip-path": f"polygon({clip})"}], **card.get("styles", {})}
+    if r.get("vertical"):
+        card.pop("styles")
+        card["styles"] = {"card": [{"clip-path": f"polygon({clip})"}]}
+    return card
+
+
+def floor_card_3d(floor_key):
+    proj, img = load_3d(floor_key)
+    rooms = [r for r in ROOMS if r["floor"] == floor_key and not r.get("minor")]
+    elements = [room_card_3d(r, proj["rooms"][r["id"]]) for r in rooms]
+    icons = {m[1]: m[4] for m in MARKERS if m[0] == floor_key}
+    for entity, x, y in proj["markers"]:
+        m = marker(floor_key, entity, 0, 0, icons.get(entity))
+        m["style"]["left"], m["style"]["top"] = f"{x}%", f"{y}%"
+        elements.append(m)
+    return {"type": "picture-elements", "image": img, "elements": elements, "grid_options": {"columns": "full"}}
+
+
 def dashboard():
     home = {
         "title": "Home",
         "path": "floorplan",
-        "icon": "mdi:floor-plan",
+        "icon": "mdi:home-modern",
         "type": "sections",
         "max_columns": 2,
         "badges": [
@@ -253,20 +295,20 @@ def dashboard():
         ],
         "sections": [],
     }
+    plan2d = {"title": "Plan", "path": "plan", "icon": "mdi:floor-plan", "type": "sections", "max_columns": 2,
+              "sections": []}
     for key, f in FLOORS.items():
         floor_lights = [e for r in ROOMS if r["floor"] == key for e in r.get("lights", [])]
         count_tpl = "{{ %s | select('is_state', 'on') | list | count }} on" % floor_lights
-        home["sections"].append({
-            "type": "grid",
-            "cards": [
-                {"type": "heading", "heading": f["title"], "heading_style": "title"},
-                {"type": "custom:mushroom-template-card", "primary": "Lights on", "secondary": count_tpl,
-                 "icon": "mdi:lightbulb-group", "icon_color": "amber", "layout": "horizontal",
-                 "tap_action": {"action": "none"}, "grid_options": {"columns": 12}},
-                floor_card(key),
-            ],
-        })
-    views = [home] + [room_view(r) for r in ROOMS if not r.get("minor")]
+        header = [
+            {"type": "heading", "heading": f["title"], "heading_style": "title"},
+            {"type": "custom:mushroom-template-card", "primary": "Lights on", "secondary": count_tpl,
+             "icon": "mdi:lightbulb-group", "icon_color": "amber", "layout": "horizontal",
+             "tap_action": {"action": "none"}, "grid_options": {"columns": 12}},
+        ]
+        home["sections"].append({"type": "grid", "cards": header + [floor_card_3d(key)]})
+        plan2d["sections"].append({"type": "grid", "cards": [header[0], floor_card(key)]})
+    views = [home, plan2d] + [room_view(r) for r in ROOMS if not r.get("minor")]
     return {"title": "Floorplan", "button_card_templates": {"fp_room": ROOM_TEMPLATE}, "views": views}
 
 
@@ -287,9 +329,14 @@ def main():
     for key in FLOORS:
         with open(os.path.join(HERE, "www", "floorplan", f"{key}.svg"), "w") as fh:
             fh.write(svg_for(key))
+    with open(os.path.join(THREE_D, "plan.json"), "w") as fh:
+        json.dump({"rooms": ROOMS, "floors": FLOORS, "markers": MARKERS}, fh)
     with open(os.path.join(HERE, "dashboard.yaml"), "w") as fh:
         fh.write("# Generated by build.py from rooms.py. Edit rooms.py and rebuild rather than editing this file.\n")
         yaml.dump(dashboard(), fh, Dumper=Dumper, sort_keys=False, allow_unicode=True, width=120)
+    # Same config as JSON, for loading through the websocket API (lovelace/config/save).
+    with open(os.path.join(HERE, "dashboard.json"), "w") as fh:
+        json.dump(dashboard(), fh, separators=(",", ":"))
 
 
 if __name__ == "__main__":

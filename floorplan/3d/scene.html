@@ -1,0 +1,215 @@
+<!doctype html>
+<html><head><style>html,body{margin:0;background:#0b0e13}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+</head><body>
+<script type="module">
+import * as THREE from 'three';
+const P = await (await fetch('plan.json')).json();
+const params = new URLSearchParams(location.search);
+const FLOOR = params.get('floor') || 'ground';
+const W = +(params.get('w') || 1400), H = +(params.get('h') || 1100);
+
+const renderer = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true});
+renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+let T = scene; // current parent for new objects
+scene.background = new THREE.Color('#0b0e13');
+
+// plan px -> world: x right, z toward viewer (front of house = bottom of drawing)
+const WALL_H = 62, SLAB = 4, WALL_T = 5;
+const mat = (c, o = {}) => new THREE.MeshStandardMaterial({color: c, roughness: 0.85, metalness: 0, ...o});
+const M = {
+  wall: mat('#d9d4cc'), wallTop: mat('#8c8a86'), brick: mat('#9a5a3c'),
+  wood: mat('#8a6446', {roughness: 0.7}), woodLight: mat('#b48a62', {roughness: 0.7}),
+  tile: mat('#c9c6bf', {roughness: 0.5}), tileDark: mat('#6f7378'), stone: mat('#8d8478'),
+  lawn: mat('#3f6b34'), lawn2: mat('#4b7a3c'), pave: mat('#55585c'), paveLight: mat('#7a7c7e'),
+  water: mat('#2f6ea3', {roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.9}),
+  leaf: mat('#2f5a2a'), leaf2: mat('#3b6e33'), trunk: mat('#5b4331'),
+  fabric: mat('#e7e1d6'), fabric2: mat('#3e4a5c'), dark: mat('#2a2d33'), car: mat('#c9ccd1', {roughness: 0.3, metalness: 0.4}),
+  glass: mat('#9fc3d9', {transparent: true, opacity: 0.35, roughness: 0.1}),
+  compound: mat('#b9b2a6'), deck: mat('#a07a55'),
+};
+function box(w, h, d, m, x, y, z, cast = true) {
+  const g = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+  g.position.set(x, y, z); g.castShadow = cast; g.receiveShadow = true; T.add(g); return g;
+}
+function slab(x1, z1, x2, z2, m, y = 0, h = SLAB) { return box(x2 - x1, h, z2 - z1, m, (x1 + x2) / 2, y + h / 2, (z1 + z2) / 2, false); }
+function wallsFor(r, m = M.wall, h = WALL_H) {
+  const [x1, z1, x2, z2] = r.rect, t = WALL_T;
+  const c = 1.2; // dark cap so wall tops read clearly from above
+  box(x2 - x1 + t, c, t, M.wallTop, (x1 + x2) / 2, h + SLAB + c / 2, z1, false);
+  box(x2 - x1 + t, c, t, M.wallTop, (x1 + x2) / 2, h + SLAB + c / 2, z2, false);
+  box(t, c, z2 - z1, M.wallTop, x1, h + SLAB + c / 2, (z1 + z2) / 2, false);
+  box(t, c, z2 - z1, M.wallTop, x2, h + SLAB + c / 2, (z1 + z2) / 2, false);
+  box(x2 - x1 + t, h, t, m, (x1 + x2) / 2, h / 2 + SLAB, z1);
+  box(x2 - x1 + t, h, t, m, (x1 + x2) / 2, h / 2 + SLAB, z2);
+  box(t, h, z2 - z1, m, x1, h / 2 + SLAB, (z1 + z2) / 2);
+  box(t, h, z2 - z1, m, x2, h / 2 + SLAB, (z1 + z2) / 2);
+}
+function tree(x, z, s = 1, palm = false) {
+  if (palm) {
+    box(3 * s, 70 * s, 3 * s, M.trunk, x, 35 * s, z);
+    for (let i = 0; i < 7; i++) {
+      const f = new THREE.Mesh(new THREE.ConeGeometry(5 * s, 34 * s, 4), M.leaf2);
+      const a = i / 7 * Math.PI * 2;
+      f.position.set(x + Math.cos(a) * 13 * s, 68 * s, z + Math.sin(a) * 13 * s);
+      f.rotation.z = Math.cos(a) * 1.25; f.rotation.x = -Math.sin(a) * 1.25; f.castShadow = true; T.add(f);
+    }
+    return;
+  }
+  box(3 * s, 18 * s, 3 * s, M.trunk, x, 9 * s, z);
+  const c = new THREE.Mesh(new THREE.IcosahedronGeometry(15 * s, 1), Math.random() > .5 ? M.leaf : M.leaf2);
+  c.position.set(x, 28 * s, z); c.castShadow = true; c.receiveShadow = true; T.add(c);
+}
+function shrub(x, z, s = 1) {
+  const c = new THREE.Mesh(new THREE.IcosahedronGeometry(6 * s, 0), M.leaf2);
+  c.position.set(x, 5 * s, z); c.castShadow = true; T.add(c);
+}
+function bed(x, z, rot = 0, w = 70, d = 80) {
+  const g = new THREE.Group();
+  const b = new THREE.Mesh(new THREE.BoxGeometry(w, 10, d), M.wood); b.position.y = 5 + SLAB;
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w - 4, 5, d - 6), M.fabric); m.position.y = 12 + SLAB; m.position.z = 2;
+  const hb = new THREE.Mesh(new THREE.BoxGeometry(w, 22, 4), M.wood); hb.position.set(0, 11 + SLAB, -d / 2);
+  const p1 = new THREE.Mesh(new THREE.BoxGeometry(w / 2 - 6, 4, 12), M.fabric2); p1.position.set(-w / 4, 16 + SLAB, -d / 2 + 10);
+  const p2 = p1.clone(); p2.position.x = w / 4;
+  [b, m, hb, p1, p2].forEach(o => { o.castShadow = o.receiveShadow = true; g.add(o); });
+  g.position.set(x, 0, z); g.rotation.y = rot; T.add(g);
+}
+function sofaL(x, z) {
+  box(90, 12, 26, M.fabric2, x, 6 + SLAB, z); box(90, 22, 6, M.fabric2, x, 11 + SLAB, z - 13);
+  box(26, 12, 60, M.fabric2, x - 45, 6 + SLAB, z + 17); box(22, 6, 40, M.woodLight, x + 5, 3 + SLAB, z + 35);
+}
+function dining(x, z) {
+  box(90, 4, 40, M.woodLight, x, 22 + SLAB, z);
+  [-30, 0, 30].forEach(dx => { box(12, 14, 12, M.dark, x + dx, 7 + SLAB, z - 28); box(12, 14, 12, M.dark, x + dx, 7 + SLAB, z + 28); });
+}
+function counterL(x1, z1, x2, z2) { box(x2 - x1, 22, 16, M.dark, (x1 + x2) / 2, 11 + SLAB, z1 + 8); box(16, 22, z2 - z1, M.dark, x2 - 8, 11 + SLAB, (z1 + z2) / 2); }
+function car(x, z) {
+  box(44, 14, 92, M.car, x, 9, z); box(38, 12, 48, M.car, x, 22, z + 6); box(39, 9, 30, M.glass, x, 23, z - 18, false);
+  [[-20, -30], [20, -30], [-20, 30], [20, 30]].forEach(([dx, dz]) => box(6, 12, 14, M.dark, x + dx, 6, z + dz));
+}
+
+const rooms = P.rooms.filter(r => r.floor === FLOOR);
+const [cx0, cy0, cw, ch] = P.floors[FLOOR].crop;
+
+// ---- site ----
+const GF_H = 95; // first-floor view: the ground floor sits below as a solid block
+if (FLOOR === 'first') {
+  const ctx = new THREE.Group(); ctx.position.y = -GF_H; scene.add(ctx); T = ctx;
+  slab(60, 70, 715, 1000, M.lawn, -6, 4);
+  for (const r of P.rooms.filter(r => r.floor === 'ground')) {
+    const [x1, z1, x2, z2] = r.rect, k = r.kind || 'indoor';
+    if (k === 'indoor') box(x2 - x1 + WALL_T, GF_H, z2 - z1 + WALL_T, [M.brick, M.brick, M.wallTop, M.brick, M.brick, M.brick], (x1 + x2) / 2, GF_H / 2, (z1 + z2) / 2);
+    else if (k === 'water') slab(x1, z1, x2, z2, M.water, 0, 2);
+    else if (r.id === 'porch') { slab(x1, z1, x2, z2, M.paveLight); car((x1 + x2) / 2, (z1 + z2) / 2 + 10); }
+    else slab(x1, z1, x2, z2, r.id === 'sitout' ? M.stone : M.lawn2, -2, 3);
+  }
+  [[60, 70, 715, 74], [60, 996, 715, 1000], [60, 70, 64, 1000], [711, 70, 715, 1000]].forEach(([a, b, c, d]) => slab(a, b, c, d, M.compound, -2, 14));
+  [[120, 935], [200, 950], [250, 915]].forEach(([x, z]) => tree(x, z, 1.1));
+  [[650, 420, true], [660, 560, false], [660, 760, true], [650, 880, false], [690, 300, false], [560, 95, true], [320, 95, false], [118, 330, true], [118, 600, false]].forEach(([x, z, p]) => tree(x, z, 1, p));
+  // roof slab of the ground floor around the first-floor rooms
+  T = scene;
+  slab(152, 98, 598, 792, M.wallTop, -2, 2);
+  slab(68, 98, 152, 300, M.wallTop, -2, 2);
+}
+if (FLOOR === 'ground') {
+  slab(60, 70, 715, 1000, M.lawn, -6, 4);
+  slab(300, 985, 600, 1000, M.pave, -2, 2); // gate apron
+  // compound wall
+  [[60, 70, 715, 74], [60, 996, 715, 1000], [60, 70, 64, 1000], [711, 70, 715, 1000]].forEach(([a, b, c, d]) => slab(a, b, c, d, M.compound, -2, 14));
+}
+
+for (const r of rooms) {
+  const k = r.kind || 'indoor';
+  const [x1, z1, x2, z2] = r.rect;
+  if (r.poly) {
+    // terrace polygon: draw as union of rects approximating the polygon
+    slab(295, 98, 655, 212, M.deck); slab(365, 212, 655, 335, M.deck); slab(515, 335, 655, 610, M.deck);
+    // parapet
+    [[295, 96, 657, 99], [654, 96, 657, 612], [515, 608, 657, 612]].forEach(([a, b, c, d]) => slab(a, b, c, d, M.wall, 0, 22));
+    continue;
+  }
+  if (k === 'water') { slab(x1, z1, x2, z2, M.stone, -2, 3); slab(x1 + 6, z1 + 6, x2 - 6, z2 - 6, M.water, 0, 2); continue; }
+  if (k === 'void') { slab(x1, z1, x2, z2, M.dark, -1, 2); [[x1, z1, x2, z1 + 3], [x1, z2 - 3, x2, z2], [x1, z1, x1 + 3, z2], [x2 - 3, z1, x2, z2]].forEach(([a, b, c, d]) => slab(a, b, c, d, M.wall, 0, 26)); continue; }
+  if (k === 'outdoor') {
+    const id = r.id;
+    if (id === 'porch') { slab(x1, z1, x2, z2, M.paveLight); car((x1 + x2) / 2, (z1 + z2) / 2 + 10); box(14, 70, 14, M.stone, x2 - 10, 35, z2 - 10); }
+    else if (id === 'sitout') { slab(x1, z1, x2, z2, M.stone); [0, 1, 2].forEach(i => slab(x1 + 60, z2 + i * 6, x2 - 40, z2 + 6 + i * 6, M.paveLight, -2 - i * 1.5, 3)); }
+    else if (id === 'balcony') { slab(x1, z1, x2, z2, M.deck); [[x1, z2 - 3, x2, z2], [x1, z1, x1 + 3, z2], [x2 - 3, z1, x2, z2]].forEach(([a, b, c, d]) => slab(a, b, c, d, M.wood, 0, 26)); }
+    else { slab(x1, z1, x2, z2, M.lawn2, -2, 3); }
+    continue;
+  }
+  const floorMat = /bath|toilet|ctoilet|wash|kitchen|mep|workarea/.test(r.id) ? M.tile : (/passage|study|stair/.test(r.id) ? M.paveLight : M.wood);
+  slab(x1, z1, x2, z2, floorMat);
+  wallsFor(r, M.wall, r.minor ? WALL_H * 0.9 : WALL_H);
+}
+
+// furniture + landscaping
+if (FLOOR === 'ground') {
+  bed(160, 205, 0); bed(215, 475, -Math.PI / 2, 66, 76);
+  sofaL(260, 690); dining(508, 635); counterL(430, 255, 590, 330);
+  box(80, 14, 14, M.dark, 508, 7 + SLAB, 420); box(50, 10, 26, M.fabric2, 508, 5 + SLAB, 470); // family TV + sofa
+  box(40, 10, 30, M.woodLight, 375, 5 + SLAB, 285); // study desk
+  // family-living courtyard planters
+  [[460, 520], [560, 520]].forEach(([x, z]) => { slab(x - 22, z - 20, x + 22, z + 20, M.lawn2, 0, 6); shrub(x, z, 1.6); });
+  // courtyard between bedroom 1 and living
+  for (let i = 0; i < 3; i++) tree(185 + i * 58, 593, 1.05);
+  // garden & perimeter
+  [[120, 935], [200, 950], [250, 915]].forEach(([x, z]) => tree(x, z, 1.1));
+  [[118, 330, true], [118, 600, false], [650, 420, true], [660, 560, false], [660, 760, true], [650, 880, false], [690, 300, false], [560, 95, true], [320, 95, false]].forEach(([x, z, p]) => tree(x, z, 1, p));
+  for (let x = 120; x < 300; x += 22) shrub(x, 987, 0.8);
+  for (let z = 820; z < 980; z += 24) shrub(612, z, 0.9);
+} else {
+  bed(140, 180, 0, 66, 76); bed(215, 405, -Math.PI / 2, 66, 76);
+  // stair steps
+  for (let i = 0; i < 10; i++) box(14, 3, 60, M.paveLight, 375 + i * 14, 2 + i * 4, 372);
+  // terrace furniture
+  box(50, 4, 30, M.woodLight, 520, 18, 200); [[495, 200], [545, 200]].forEach(([x, z]) => box(14, 12, 14, M.dark, x, 8, z));
+  [[600, 140], [600, 260], [600, 450]].forEach(([x, z]) => { slab(x - 14, z - 14, x + 14, z + 14, M.stone, 0, 14); shrub(x, z + 0, 1.2); });
+  tree(170, 500, 0.7); tree(230, 505, 0.6);
+}
+
+// ---- lights ----
+scene.add(new THREE.HemisphereLight('#c9d6ff', '#2a2218', 1.1));
+const sun = new THREE.DirectionalLight('#fff1dc', 2.2);
+sun.position.set(-250, 600, 300); sun.target.position.set(380, 0, 540);
+sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow.camera, {left: -700, right: 700, top: 700, bottom: -700, near: 1, far: 2000});
+sun.shadow.bias = -0.0008; scene.add(sun, sun.target);
+
+// ---- camera: isometric-ish, from the front-left ----
+const center = new THREE.Vector3(cx0 + cw / 2, 0, cy0 + ch / 2);
+const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 5000);
+const yaw = THREE.MathUtils.degToRad(+(params.get('yaw') || 28)), pitch = THREE.MathUtils.degToRad(+(params.get('pitch') || 52));
+const dist = 2000;
+cam.position.set(center.x - Math.sin(yaw) * Math.cos(pitch) * dist, Math.sin(pitch) * dist, center.z + Math.cos(yaw) * Math.cos(pitch) * dist);
+cam.lookAt(center);
+// fit: project site corners and size frustum
+cam.updateMatrixWorld();
+const pts = [];
+const site = [60, 70, 715, 1000];
+for (const x of [site[0], site[2]]) for (const z of [site[1], site[3]]) for (const y of (FLOOR === 'ground' ? [0, 90] : [-GF_H, 90])) pts.push(new THREE.Vector3(x, y, z).applyMatrix4(cam.matrixWorldInverse));
+let minX = Math.min(...pts.map(p => p.x)), maxX = Math.max(...pts.map(p => p.x)), minY = Math.min(...pts.map(p => p.y)), maxY = Math.max(...pts.map(p => p.y));
+const pad = 10; minX -= pad; maxX += pad; minY -= pad; maxY += pad;
+const aspect = W / H, sw = maxX - minX, sh = maxY - minY;
+let hw = sw / 2, hh = sh / 2; if (hw / hh > aspect) hh = hw / aspect; else hw = hh * aspect;
+const mx = (minX + maxX) / 2, my = (minY + maxY) / 2;
+Object.assign(cam, {left: mx - hw, right: mx + hw, top: my + hh, bottom: my - hh});
+cam.updateProjectionMatrix();
+
+renderer.render(scene, cam);
+
+// project room floor quads + markers to image percentages
+const proj = (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(cam); return [+((v.x + 1) / 2 * 100).toFixed(2), +((1 - v.y) / 2 * 100).toFixed(2)]; };
+const out = {rooms: {}, markers: []};
+for (const r of rooms) {
+  const [x1, z1, x2, z2] = r.rect, y = SLAB + 1;
+  out.rooms[r.id] = [proj(x1, y, z1), proj(x2, y, z1), proj(x2, y, z2), proj(x1, y, z2)];
+}
+for (const m of P.markers) if (m[0] === FLOOR) out.markers.push([m[1], ...proj(m[2], 30, m[3])]);
+window.__out = out; window.__done = true;
+</script></body></html>

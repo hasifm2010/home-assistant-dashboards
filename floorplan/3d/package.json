@@ -1,0 +1,6 @@
+{
+  "name": "floorplan-3d",
+  "private": true,
+  "description": "Renders the 3D floor images. See ../README.md.",
+  "dependencies": { "three": "0.187.0", "playwright": "*" }
+}
