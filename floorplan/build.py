@@ -78,7 +78,11 @@ def svg_for(floor_key):
 
 
 # ---------------------------------------------------------------- YAML
+# The user's glass themes draw a blurred ha-card::before layer; floorplan overlays must not have it.
+NOGLASS = "ha-card::before, ha-card::after { display: none !important; }"
+
 ROOM_TEMPLATE = {
+    "extra_styles": NOGLASS,
     "show_icon": False,
     "show_state": False,
     "show_name": True,
@@ -235,8 +239,8 @@ def _slots(n, quad):
     for i in range(n):
         rr, cc = divmod(i, cols)
         in_row = min(cols, n - rr * cols)
-        u = 0.2 + 0.6 * ((cc + 0.5) / in_row)
-        v = 0.22 + 0.56 * ((rr + 0.5) / rows)
+        u = 0.1 + 0.8 * ((cc + 0.5) / in_row)
+        v = 0.12 + 0.76 * ((rr + 0.5) / rows)
         spots.append((u, v))
     return sorted(spots, key=lambda p: (p[0] - 0.5) ** 2 + (p[1] - 0.5) ** 2)
 
@@ -247,6 +251,7 @@ def device_button(entity, x, y, kind):
     on = "entity && ['on','detected','home'].includes(entity.state)"
     b = {
         "type": "custom:button-card",
+        "extra_styles": NOGLASS,
         "entity": entity,
         "name": NAMES.get(entity, entity.split(".")[1].replace("_", " ")),
         "show_name": True, "show_state": False,
@@ -286,6 +291,7 @@ def room_card_closeup(r):
     any_on = "variables.lights.some(e => states[e] && states[e].state === 'on')"
     scene = {
         "type": "custom:button-card",
+        "extra_styles": NOGLASS,
         "variables": {"lights": lights},
         "show_name": False, "show_icon": False, "show_state": False,
         "tap_action": {"action": "none"}, "hold_action": {"action": "none"},
@@ -386,6 +392,7 @@ ROOM_3D_TEMPLATE = {
 
 def lit_template(img):
     return {
+        "extra_styles": NOGLASS,
         "show_name": False, "show_icon": False, "show_state": False, "show_label": False,
         "tap_action": {"action": "none"}, "hold_action": {"action": "none"},
         "styles": {"card": [
@@ -432,7 +439,7 @@ def room_card_3d(r, quad):
     return card
 
 
-TRANSPARENT = {"style": "ha-card { background: none; border: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }"}
+TRANSPARENT = {"style": "ha-card { background: none; border: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; } ha-card::before, ha-card::after { display: none !important; }"}
 
 
 def floor_card_3d(floor_key):
