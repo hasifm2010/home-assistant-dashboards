@@ -315,8 +315,8 @@ if (MODE === 'day') {
   sun.shadow.bias = -0.0008; scene.add(sun, sun.target);
 } else {
   // night: dim blue moonlight; "lit" adds a warm light in every room
-  scene.add(new THREE.HemisphereLight('#6f8cc6', '#100c14', 0.32));
-  const moon = new THREE.DirectionalLight('#9fb6ff', 0.3);
+  scene.add(new THREE.HemisphereLight('#6f8cc6', '#100c14', 0.55));
+  const moon = new THREE.DirectionalLight('#9fb6ff', 0.45);
   moon.position.set(-250, 650, 320); moon.target.position.set(380, 0, 540);
   moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048);
   Object.assign(moon.shadow.camera, {left: -750, right: 750, top: 750, bottom: -750, near: 1, far: 2200});

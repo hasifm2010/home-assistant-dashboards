@@ -310,7 +310,12 @@ def room_card_3d(r, quad):
     card["style"] = {"left": f"{left:.2f}%", "top": f"{top:.2f}%", "width": f"{w:.2f}%",
                      "min-width": f"{w:.2f}%", "height": f"{h:.2f}%", "transform": "none"}
     styles = card.get("styles", {})
-    styles["card"] = [{"clip-path": f"polygon({clip})"}]
+    if r.get("vertical"):
+        # narrow rooms: show just the name, and don't clip it to the room shape
+        card["show_label"] = False
+        styles["name"] = styles.get("name", []) + [{"letter-spacing": "0"}]
+    else:
+        styles["card"] = [{"clip-path": f"polygon({clip})"}]
     card["styles"] = styles
     return card
 
