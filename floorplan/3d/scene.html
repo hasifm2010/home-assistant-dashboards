@@ -57,6 +57,10 @@ const carpetTex = canvasTex(128, (g, s) => {
   g.fillStyle = '#b08a5a'; g.fillRect(0, 0, s, s); g.strokeStyle = '#7a5530'; g.lineWidth = 3;
   for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(s / 2, s / 2, 12 + i * 14, 0, Math.PI * 2); g.stroke(); }
 });
+const caneTex = canvasTex(64, (g, s) => {
+  g.clearRect(0, 0, s, s); g.fillStyle = '#9a6a3e';
+  for (let i = 0; i < 4; i++) { g.fillRect(i * s / 4, 0, 4, s); g.fillRect(0, i * s / 4, s, 4); }
+});
 const tex = (t, rx, ry) => { const c = t.clone(); c.needsUpdate = true; c.repeat.set(rx, ry); return c; };
 
 // ---------- materials ----------
@@ -72,6 +76,8 @@ const M = {
   dark: mat('#2a2b2e'), car: mat('#d0d3d8', {roughness: 0.3, metalness: 0.4}), metal: mat('#3b3f45', {roughness: 0.5, metalness: 0.4}),
   steel: mat('#c3c6ca', {roughness: 0.25, metalness: 0.7}),
   window: mat('#9fd0ee', {transparent: true, opacity: 0.45, roughness: 0.05, metalness: 0.1, emissive: '#1d3a52'}),
+  cane: (w, h) => new THREE.MeshStandardMaterial({map: tex(caneTex, w / 6, h / 6), transparent: true, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.8}),
+  fluted: mat('#7d8f6e', {roughness: 0.7}),
   rack: mat('#1b1d21', {roughness: 0.4, metalness: 0.6}),
   ledG: mat('#38ff7a', {emissive: '#38ff7a', emissiveIntensity: 2}), ledB: mat('#4aa8ff', {emissive: '#4aa8ff', emissiveIntensity: 2}),
   frame: mat('#2b2e33', {roughness: 0.5, metalness: 0.5}),
@@ -149,7 +155,8 @@ const WINDOWS = {
 const DOORS = {
   ground: [
     [0, 338, 255, 290], [0, 245, 255, 292],          // bedroom 2 suite: from the study side, bedroom to its lobby
-    [1, 238, 341, 415, 'slide'],                     // MEP: industrial sliding door across the front
+    [1, 238, 341, 415, 'slide', 12],                 // MEP: industrial sliding door, set back into the room
+    [1, 238, 432, 514, 'cane'],                      // prayer room: cane lattice sliding door
     [1, 245, 578, 596],                              // work area
     [0, 338, 410, 450], [1, 402, 248, 290],          // master bedroom, its dress + bath
     [0, 500, 746, 780],                              // common toilet
@@ -391,7 +398,15 @@ if (FLOOR === 'ground') {
     wallRun(true, z, b, 598, H, M.wall); }
   tvUnit(508, 410, 70); lSofa(515, 478, 100, 50);  // family living: L-shaped sofa facing the TV
   stairs(440, 528, 9, 46, 14, 6);                                     // stair up from family living
-  box(36, 3, 22, M.woodLight, 378, 24 + SLAB, 270); chair(378, 290, M.dark);    // study desk
+  box(36, 3, 22, M.woodLight, 378, 24 + SLAB, 262); chair(378, 280, M.dark);    // study desk
+  chair(362, 312, M.fabric); chair(392, 312, M.fabric);                       // lounge chairs
+  // kitchen bar counter: green fluted base, marble top, hanging shelf on black rods with plants
+  { const x = 424, z1 = 272, z2 = 326, zc = (z1 + z2) / 2;
+    box(12, 22, z2 - z1, M.fluted, x, SLAB + 11, zc); for (let z = z1 + 2; z < z2; z += 3) box(0.8, 21, 1.2, M.woodDark, x - 6.2, SLAB + 11, z, false);
+    box(18, 2, z2 - z1 + 4, floorMats.marble(18, z2 - z1), x - 2, SLAB + 23, zc);
+    [z1 + 6, z2 - 6].forEach(z => [x - 4, x + 4].forEach(xx => box(0.8, WALL_H - 38, 0.8, M.dark, xx, SLAB + 38 + (WALL_H - 38) / 2, z, false)));
+    box(7, 1.5, (z2 - z1) * 0.5, M.woodLight, x, SLAB + 40, zc); box(7, 1.5, (z2 - z1) * 0.5, M.woodLight, x, SLAB + 50, zc);
+    [zc - 8, zc + 6].forEach(z => { box(5, 4, 5, M.dark, x, SLAB + 43, z); box(6, 6, 6, M.leaf2, x, SLAB + 47, z, false); }); }
   box(30, 3, 30, M.woodDark, 470, 6, 180);                            // prayer low table
 } else {
   bed(140, 178, 0, 66, 76); wardrobe(180, 245, 50);
@@ -402,7 +417,19 @@ if (FLOOR === 'ground') {
 }
 
 // ---------- door leaves (left ajar so the opening reads from above) ----------
-for (const [hz, f, a, b, dbl] of (DOORS[FLOOR] || [])) {
+for (const [hz, f0, a, b, dbl, inset = 0] of (DOORS[FLOOR] || [])) {
+  const f = f0 - inset;
+  if (inset) [a, b].forEach(x => box(WALL_T, WALL_H, inset, M.wall, x + (x === a ? -WALL_T / 2 : WALL_T / 2), SLAB + WALL_H / 2, f0 - inset / 2)); // reveal
+  if (dbl === 'cane') { // two wooden-framed cane lattice panels on a top track
+    const H = WALL_H, half = (b - a) / 2 + 3;
+    box(b - a + 8, 2.5, 3, M.woodDark, (a + b) / 2, H + SLAB, f + 2.5);
+    [[a + half / 2 - 1, f + 1.5], [b - half / 2 + 1, f + 4]].forEach(([cx, cz]) => {
+      box(half - 3, H - 6, 0.6, M.cane(half, H), cx, SLAB + H / 2, cz, false);
+      [-1, 1].forEach(k => box(2.5, H - 3, 2, M.woodPanel, cx + k * (half / 2 - 1.2), SLAB + (H - 3) / 2, cz, false));
+      [0.03, 0.97].forEach(t => box(half, 2.5, 2, M.woodPanel, cx, SLAB + t * (H - 3), cz, false));
+    });
+    continue;
+  }
   if (dbl === 'slide') { // black steel frame, glass grid panels, top track
     const H = WALL_H, half = (b - a) / 2 + 3;
     box(b - a + 8, 2.5, 3, M.metal, (a + b) / 2, H + SLAB, f + 2.5);
