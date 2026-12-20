@@ -143,7 +143,29 @@ const WINDOWS = {
     [0, 515, 345, 465],                                                             // stair glazing
   ],
 };
+// doors read off the layouts: [horizontal?, wall line, from, to, double?]
+const DOORS = {
+  ground: [
+    [0, 338, 255, 290], [0, 245, 255, 292],          // bedroom 2 suite: from the study side, bedroom to its lobby
+    [0, 418, 200, 234],                              // MEP
+    [1, 245, 578, 596],                              // work area
+    [0, 338, 410, 450], [1, 402, 248, 290],          // master bedroom, its dress + bath
+    [0, 500, 746, 780],                              // common toilet
+    [1, 792, 346, 410, 1],                           // main door (double)
+  ],
+  first: [
+    [0, 295, 222, 254], [0, 215, 200, 236],          // bedroom 3 suite, bedroom to toilet
+    [0, 295, 340, 376], [1, 332, 246, 284],          // bedroom 4, its dress + toilet
+    [1, 610, 302, 358, 1],                           // balcony
+  ],
+};
 function wallRun(horizontal, fixed, a, b, h, m) {
+  const doorCuts = (DOORS[FLOOR] || []).filter(([hz, f, w1, w2]) => !!hz === horizontal && Math.abs(f - fixed) < 6 && w2 > a && w1 < b)
+    .map(([, , w1, w2]) => [Math.max(a, w1), Math.min(b, w2)]);
+  if (doorCuts.length) {
+    for (const [p, q] of subtract(a, b, doorCuts)) wallRun(horizontal, fixed, p, q, h, m);
+    return;
+  }
   const cuts = (WINDOWS[FLOOR] || []).filter(([hz, f, w1, w2]) => !!hz === horizontal && Math.abs(f - fixed) < 6 && w2 > a && w1 < b)
     .map(([, , w1, w2]) => [Math.max(a, w1), Math.min(b, w2)]);
   const solid = cuts.length ? subtract(a, b, cuts) : [[a, b]];
@@ -370,6 +392,16 @@ if (FLOOR === 'ground') {
   for (let i = 0; i < 10; i++) box(14, 3, 60, M.woodLight, 375 + i * 14, 2 + i * 4 + SLAB, 372); // stair
   box(50, 3, 30, M.woodLight, 520, 18 + SLAB, 200); chair(495, 200, M.dark); chair(545, 200, M.dark);
   [[600, 140], [600, 260], [600, 450], [560, 590]].forEach(([x, z]) => plantPot(x, z, 1.3));
+}
+
+// ---------- door leaves (left ajar so the opening reads from above) ----------
+for (const [hz, f, a, b, dbl] of (DOORS[FLOOR] || [])) {
+  const leaves = dbl ? [[a, b, (b - a) / 2, 1], [b, a, (b - a) / 2, -1]] : [[a, b, b - a, 1]];
+  for (const [hinge, , L, dir] of leaves) {
+    const g = hz ? grp(hinge, f, dir > 0 ? -0.55 : Math.PI + 0.55) : grp(f, hinge, dir > 0 ? -Math.PI / 2 - 0.55 : Math.PI / 2 + 0.55);
+    part(g, L - 1, 52, 2, M.woodPanel, (L - 1) / 2, 26, 0);
+    part(g, 1.2, 2, 3, M.steel, L - 6, 26, 0);
+  }
 }
 
 // ---------- lights ----------
