@@ -71,6 +71,8 @@ const M = {
   fabric: mat('#efeae2'), sofaGreen: mat('#7c8a3c'), fabricDark: mat('#4a4744'), grey: mat('#8e8c88'),
   dark: mat('#2a2b2e'), car: mat('#d0d3d8', {roughness: 0.3, metalness: 0.4}), metal: mat('#3b3f45', {roughness: 0.5, metalness: 0.4}),
   steel: mat('#c3c6ca', {roughness: 0.25, metalness: 0.7}),
+  window: mat('#9fd0ee', {transparent: true, opacity: 0.45, roughness: 0.05, metalness: 0.1, emissive: '#1d3a52'}),
+  frame: mat('#2b2e33', {roughness: 0.5, metalness: 0.5}),
   glass: mat('#9fc3d9', {transparent: true, opacity: 0.35, roughness: 0.1}), brick: mat('#b5643c'),
   canopy: mat('#4b4e53', {transparent: true, opacity: 0.32, roughness: 0.8, depthWrite: false}),
 };
@@ -125,10 +127,39 @@ function subtract(a, b, cuts) {
   for (const [c1, c2] of cuts) parts = parts.flatMap(([p1, p2]) => (c2 <= p1 || c1 >= p2) ? [[p1, p2]] : [[p1, c1], [c2, p2]].filter(([u, v]) => v - u > 2));
   return parts;
 }
+// windows read off the electrical layouts (unhatched yellow / magenta runs in the walls)
+// [horizontal?, wall line, from, to] in plan px
+const WINDOWS = {
+  ground: [
+    [1, 122, 92, 117], [1, 122, 210, 235], [1, 122, 262, 308], [1, 122, 342, 520],   // bedroom 2, toilet, MEP + prayer
+    [0, 78, 177, 255],                                                              // bedroom 2 side
+    [0, 685, 172, 205], [0, 598, 245, 395],                                         // work area, kitchen
+    [0, 152, 327, 365], [0, 152, 400, 425], [0, 152, 480, 550], [1, 556, 158, 210], // master bath + bedroom
+    [0, 152, 632, 708], [0, 598, 565, 708], [0, 598, 735, 775],                     // living, dining, common toilet
+  ],
+  first: [
+    [1, 98, 82, 102], [1, 98, 182, 205], [1, 98, 235, 267], [0, 68, 145, 210],      // bedroom 3 + toilet
+    [0, 132, 262, 318], [0, 132, 345, 365], [0, 132, 425, 468], [1, 472, 136, 185], // bedroom 4 + toilet
+    [0, 515, 345, 465],                                                             // stair glazing
+  ],
+};
 function wallRun(horizontal, fixed, a, b, h, m) {
-  const t = WALL_T, len = b - a + t, mid = (a + b) / 2;
-  if (horizontal) { box(len, h, t, m, mid, h / 2 + SLAB, fixed); box(len, 1.2, t, M.wallTop, mid, h + SLAB + .6, fixed, false); }
-  else { box(t, h, len, m, fixed, h / 2 + SLAB, mid); box(t, 1.2, len, M.wallTop, fixed, h + SLAB + .6, mid, false); }
+  const cuts = (WINDOWS[FLOOR] || []).filter(([hz, f, w1, w2]) => !!hz === horizontal && Math.abs(f - fixed) < 6 && w2 > a && w1 < b)
+    .map(([, , w1, w2]) => [Math.max(a, w1), Math.min(b, w2)]);
+  const solid = cuts.length ? subtract(a, b, cuts) : [[a, b]];
+  for (const [p, q] of solid) wallPiece(horizontal, fixed, p, q, h, m, 0, h, q === b || p === a);
+  for (const [p, q] of cuts) {
+    const SILL = 16;
+    wallPiece(horizontal, fixed, p, q, SILL, m, 0, SILL, false, true);
+    const len = q - p, mid = (p + q) / 2;
+    if (horizontal) { box(len, h - SILL, 1.6, M.window, mid, SILL + SLAB + (h - SILL) / 2, fixed, false); box(len, 1.4, WALL_T, M.frame, mid, h + SLAB, fixed, false); }
+    else { box(1.6, h - SILL, len, M.window, fixed, SILL + SLAB + (h - SILL) / 2, mid, false); box(WALL_T, 1.4, len, M.frame, fixed, h + SLAB, mid, false); }
+  }
+}
+function wallPiece(horizontal, fixed, a, b, hh, m, y0, top, ends, exact = false) {
+  const t = WALL_T, len = b - a + (exact ? 0 : t), mid = (a + b) / 2;
+  if (horizontal) { box(len, hh, t, m, mid, hh / 2 + SLAB, fixed); box(len, 1.2, t, M.wallTop, mid, hh + SLAB + .6, fixed, false); }
+  else { box(t, hh, len, m, fixed, hh / 2 + SLAB, mid); box(t, 1.2, len, M.wallTop, fixed, hh + SLAB + .6, mid, false); }
 }
 function wallsFor(r, h = WALL_H) {
   const [x1, z1, x2, z2] = r.rect;
