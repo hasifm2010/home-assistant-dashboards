@@ -4,7 +4,7 @@ const { chromium } = require('playwright'); const fs = require('fs');
  const [floor, room] = process.argv.slice(2), w = 960, h = 720;
  const b = await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  fs.mkdirSync(`${__dirname}/rooms`, {recursive: true});
- for (const mode of ['lit']) {
+ for (const mode of (process.env.MODES || 'lit').split(',')) {
   const p = await b.newPage({viewport:{width:w,height:h}});
   p.on('pageerror', e => console.log('err:', e.message));
   await p.goto(`http://localhost:8765/scene.html?floor=${floor}&room=${room}&w=${w}&h=${h}&mode=${mode}&yaw=14&pitch=52`);

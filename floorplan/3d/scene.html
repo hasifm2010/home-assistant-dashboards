@@ -32,8 +32,8 @@ function canvasTex(size, draw, repeat) {
 }
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const marbleTex = canvasTex(512, (g, s) => {
-  g.fillStyle = '#eeebe6'; g.fillRect(0, 0, s, s);
-  g.strokeStyle = 'rgba(120,120,125,0.18)'; g.lineWidth = 1.2;
+  g.fillStyle = '#e4d6bf'; g.fillRect(0, 0, s, s);
+  g.strokeStyle = 'rgba(150,120,85,0.22)'; g.lineWidth = 1.2;
   for (let i = 0; i < 14; i++) { g.beginPath(); let x = rnd() * s, y = 0; g.moveTo(x, y); while (y < s) { x += (rnd() - .5) * 40; y += 20 + rnd() * 30; g.lineTo(x, y); } g.stroke(); }
   g.strokeStyle = 'rgba(0,0,0,0.10)'; g.lineWidth = 2; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * s / 4, 0); g.lineTo(i * s / 4, s); g.moveTo(0, i * s / 4); g.lineTo(s, i * s / 4); g.stroke(); }
 });
@@ -62,7 +62,7 @@ const tex = (t, rx, ry) => { const c = t.clone(); c.needsUpdate = true; c.repeat
 // ---------- materials ----------
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial({color: c, roughness: 0.85, metalness: 0, ...o});
 const M = {
-  wall: mat('#f2eee8'), wallTop: mat('#6d6a66'), plaster: mat('#c9c4bc'),
+  wall: mat('#efe8da'), wallTop: mat('#6d6a66'), plaster: mat('#c9c4bc'),
   woodPanel: mat('#7a4f30', {roughness: 0.6}), woodLight: mat('#b8875a', {roughness: 0.6}), woodDark: mat('#3d2a1d', {roughness: 0.6}),
   tile: mat('#d7d5d0', {roughness: 0.4}), stone: mat('#5b5650'), concrete: mat('#7d7f82'), roof: mat('#55585c'),
   lawn: mat('#5c9a3a'), pave: mat('#9a9ea2'), road: mat('#3a3c40'),
@@ -70,6 +70,7 @@ const M = {
   leaf: mat('#2f6a2a'), leaf2: mat('#4a8a36'), bamboo: mat('#6c9a3c'), trunk: mat('#5b4331'),
   fabric: mat('#efeae2'), sofaGreen: mat('#7c8a3c'), fabricDark: mat('#4a4744'), grey: mat('#8e8c88'),
   dark: mat('#2a2b2e'), car: mat('#d0d3d8', {roughness: 0.3, metalness: 0.4}), metal: mat('#3b3f45', {roughness: 0.5, metalness: 0.4}),
+  steel: mat('#c3c6ca', {roughness: 0.25, metalness: 0.7}),
   glass: mat('#9fc3d9', {transparent: true, opacity: 0.35, roughness: 0.1}), brick: mat('#b5643c'),
   canopy: mat('#4b4e53', {transparent: true, opacity: 0.32, roughness: 0.8, depthWrite: false}),
 };
@@ -164,6 +165,32 @@ function kitchen(x1, z1, x2, z2) {
   part(g, x2 - x1, 1.5, 16, M.dark, (x1 + x2) / 2, 22.5, z1 + 8); // counter top
   part(g, 50, 22, 22, M.woodLight, (x1 + x2) / 2 - 10, 11, z2 - 30); // island
 }
+function lSofa(x, z, a = 90, b = 60, m = M.fabricDark) {
+  // L-shaped sofa: long run along x at z, short return along z at the left end
+  const g = grp(x, z);
+  part(g, a, 10, 26, m, 0, 5, 0); part(g, a, 22, 7, m, 0, 11, 10);
+  part(g, 26, 10, b, m, -a / 2 + 13, 5, -b / 2 + 13); part(g, 7, 22, b, m, -a / 2 - 3, 11, -b / 2 + 13);
+  part(g, 7, 16, 26, m, a / 2, 8, 0);
+  [-a / 4, a / 4].forEach(dx => part(g, 16, 6, 16, M.fabric, dx, 13, 2));            // cushions
+  part(g, 36, 8, 24, M.woodLight, -4, 4, -32);                                        // coffee table
+}
+function kitchenAppliances(x1, z1, x2, z2) {
+  const g = grp(0, 0), steel = M.steel, glassBlack = M.dark;
+  part(g, 24, 54, 20, steel, x1 + 14, 27, z1 + 10);            // double-door fridge
+  part(g, 0.6, 50, 0.6, M.dark, x1 + 14, 27, z1 + 20.4);
+  part(g, 20, 54, 18, M.grey, x1 + 37, 27, z1 + 9);             // oven + microwave tower
+  part(g, 14, 8, 1, glassBlack, x1 + 37, 18, z1 + 18.6); part(g, 14, 7, 1, glassBlack, x1 + 37, 30, z1 + 18.6);
+  part(g, 26, 2, 12, M.steel, (x1 + x2) / 2 + 10, 23.6, z1 + 8); // sink
+  part(g, 1.5, 9, 1.5, M.steel, (x1 + x2) / 2 + 10, 28, z1 + 3);
+  part(g, 15, 18, 1, M.steel, (x1 + x2) / 2 - 16, 11, z1 + 16.6); // dishwasher front
+  part(g, 14, 1, 26, glassBlack, x2 - 8, 23.7, (z1 + z2) / 2);   // cooktop
+  [[-6, -3], [-6, 4], [6, -3], [6, 4]].forEach(([dz, dx]) => part(g, 5, 0.5, 5, M.metal, x2 - 8 + dx, 24.3, (z1 + z2) / 2 + dz));
+  part(g, 16, 10, 28, M.steel, x2 - 8, 48, (z1 + z2) / 2);       // chimney hood
+  part(g, x2 - x1 - 60, 16, 10, M.grey, (x1 + x2) / 2 + 22, 48, z1 + 5); // upper cabinets
+  part(g, 10, 16, (z2 - z1) * 0.35, M.grey, x2 - 5, 48, z1 + 30);
+  part(g, 10, 6, 8, M.steel, x1 + 70, 26, z1 + 9);               // coffee machine
+  [-18, 0, 18].forEach(dx => part(g, 8, 18, 8, M.dark, (x1 + x2) / 2 - 10 + dx, 9, z2 - 12)); // island stools
+}
 function tvUnit(x, z, len, rot = 0) { const g = grp(x, z, rot); part(g, len, 10, 12, M.woodDark, 0, 5, 0); part(g, len * 0.6, 22, 2, M.dark, 0, 26, -3); part(g, len + 10, 40, 2, M.woodPanel, 0, 20, -7); }
 function stairs(x, z, n, stepW, stepD, rise, dir = 1) { for (let i = 0; i < n; i++) box(stepD, 3, stepW, M.woodLight, x + dir * i * stepD, SLAB + 2 + i * rise, z); }
 function plantPot(x, z, s = 1) { box(10 * s, 12 * s, 10 * s, M.stone, x, 6 * s + SLAB, z); const c = new THREE.Mesh(new THREE.IcosahedronGeometry(9 * s, 0), M.leaf2); c.position.set(x, 20 * s + SLAB, z); c.castShadow = true; T.add(c); }
@@ -221,10 +248,8 @@ function site() {
 // ---------- build the floor ----------
 const GF_H = 95;
 const roomFloor = (r) => {
-  if (/bath|toilet|wash|mep|workarea/.test(r.id)) return floorMats.tile;
-  if (r.id === 'prayer') return floorMats.carpet;
-  if (/bedroom/.test(r.id)) return floorMats.wood;
-  return floorMats.marble;
+  if (/^passage/.test(r.id)) return floorMats.wood;   // wooden tile in the passages
+  return floorMats.marble;                             // beige marble everywhere else
 };
 
 if (FLOOR === 'first') {
@@ -292,8 +317,9 @@ if (FLOOR === 'ground') {
   bed(220, 480, -Math.PI / 2, 66, 76); wardrobe(160, 420, 50, Math.PI / 2); // bedroom 1
   sofa(220, 765, Math.PI, 80); chair(205, 690); chair(240, 690); plantPot(320, 650); // living
   dining(508, 632);
-  kitchen(430, 248, 590, 330);
-  tvUnit(508, 410, 70); sofa(520, 455, Math.PI, 60, M.fabricDark);  // family living
+  kitchen(430, 248, 590, 330); kitchenAppliances(430, 248, 590, 330);
+  wallRun(true, 402, 463, 598, WALL_H, M.wall); // wall between kitchen and family living, doorway by the passage
+  tvUnit(508, 410, 70); lSofa(515, 478, 100, 50);  // family living: L-shaped sofa facing the TV
   stairs(440, 535, 9, 50, 14, 6);                                     // stair up from family living
   box(36, 3, 22, M.woodLight, 378, 24 + SLAB, 270); chair(378, 290, M.dark);    // study desk
   box(30, 3, 30, M.woodDark, 470, 6, 180);                            // prayer low table
