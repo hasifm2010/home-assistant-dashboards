@@ -524,7 +524,8 @@ def floor_card_3d(floor_key, sfx=""):
             else:
                 elements.append(floor_icon(e, x, y, kind))
         for e, (u, v) in zip([e for e in r.get("sensors", []) if is_presence(e)], [(0.9, 0.12), (0.1, 0.88)]):
-            elements.append(floor_icon(e, *_bilinear(quad, u, v), "presence"))
+            elements.append(floor_icon(e, *_bilinear(quad, u, v), "presence",
+                                       icon="[[[ return entity && entity.state === 'on' ? 'mdi:motion-sensor' : 'mdi:motion-sensor-off' ]]]"))
     icons = {m[1]: m[4] for m in MARKERS if m[0] == floor_key}
     for entity, x, y in proj["markers"]:
         kind = "camera" if entity.startswith("camera.") else "lock" if entity.startswith("lock.") else "door"

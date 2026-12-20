@@ -1009,6 +1009,7 @@ views:
                 ]]]'
             - filter: '[[[ return (entity && [''on'',''detected'',''home''].includes(entity.state)) ? ''drop-shadow(0 0 6px
                 rgba(90,214,192,0.95))'' : ''drop-shadow(0 1px 2px rgba(0,0,0,0.9))'' ]]]'
+          icon: '[[[ return entity && entity.state === ''on'' ? ''mdi:motion-sensor'' : ''mdi:motion-sensor-off'' ]]]'
         - type: custom:button-card
           extra_styles: 'ha-card::before, ha-card::after { display: none !important; }'
           entity: fan.mep_4_touch_2
@@ -1408,6 +1409,7 @@ views:
                 ]]]'
             - filter: '[[[ return (entity && [''on'',''detected'',''home''].includes(entity.state)) ? ''drop-shadow(0 0 6px
                 rgba(90,214,192,0.95))'' : ''drop-shadow(0 1px 2px rgba(0,0,0,0.9))'' ]]]'
+          icon: '[[[ return entity && entity.state === ''on'' ? ''mdi:motion-sensor'' : ''mdi:motion-sensor-off'' ]]]'
         - type: custom:button-card
           extra_styles: 'ha-card::before, ha-card::after { display: none !important; }'
           entity: fan.master_bedroom_10_touch_8
@@ -1549,6 +1551,7 @@ views:
                 ]]]'
             - filter: '[[[ return (entity && [''on'',''detected'',''home''].includes(entity.state)) ? ''drop-shadow(0 0 6px
                 rgba(90,214,192,0.95))'' : ''drop-shadow(0 1px 2px rgba(0,0,0,0.9))'' ]]]'
+          icon: '[[[ return entity && entity.state === ''on'' ? ''mdi:motion-sensor'' : ''mdi:motion-sensor-off'' ]]]'
         - type: custom:button-card
           extra_styles: 'ha-card::before, ha-card::after { display: none !important; }'
           entity: fan.family_living_4_touch_4
@@ -1948,6 +1951,7 @@ views:
                 ]]]'
             - filter: '[[[ return (entity && [''on'',''detected'',''home''].includes(entity.state)) ? ''drop-shadow(0 0 6px
                 rgba(90,214,192,0.95))'' : ''drop-shadow(0 1px 2px rgba(0,0,0,0.9))'' ]]]'
+          icon: '[[[ return entity && entity.state === ''on'' ? ''mdi:motion-sensor'' : ''mdi:motion-sensor-off'' ]]]'
         - type: custom:button-card
           extra_styles: 'ha-card::before, ha-card::after { display: none !important; }'
           entity: fan.wash_area_4_touch_2
@@ -2179,6 +2183,7 @@ views:
                 ]]]'
             - filter: '[[[ return (entity && [''on'',''detected'',''home''].includes(entity.state)) ? ''drop-shadow(0 0 6px
                 rgba(90,214,192,0.95))'' : ''drop-shadow(0 1px 2px rgba(0,0,0,0.9))'' ]]]'
+          icon: '[[[ return entity && entity.state === ''on'' ? ''mdi:motion-sensor'' : ''mdi:motion-sensor-off'' ]]]'
         - type: custom:button-card
           extra_styles: 'ha-card::before, ha-card::after { display: none !important; }'
           entity: binary_sensor.sitout_doorbell_motion
@@ -2209,6 +2214,7 @@ views:
                 ]]]'
             - filter: '[[[ return (entity && [''on'',''detected'',''home''].includes(entity.state)) ? ''drop-shadow(0 0 6px
                 rgba(90,214,192,0.95))'' : ''drop-shadow(0 1px 2px rgba(0,0,0,0.9))'' ]]]'
+          icon: '[[[ return entity && entity.state === ''on'' ? ''mdi:motion-sensor'' : ''mdi:motion-sensor-off'' ]]]'
         - type: custom:button-card
           extra_styles: 'ha-card::before, ha-card::after { display: none !important; }'
           show_name: false
@@ -3613,6 +3619,7 @@ views:
                 ]]]'
             - filter: '[[[ return (entity && [''on'',''detected'',''home''].includes(entity.state)) ? ''drop-shadow(0 0 6px
                 rgba(90,214,192,0.95))'' : ''drop-shadow(0 1px 2px rgba(0,0,0,0.9))'' ]]]'
+          icon: '[[[ return entity && entity.state === ''on'' ? ''mdi:motion-sensor'' : ''mdi:motion-sensor-off'' ]]]'
         - type: custom:button-card
           extra_styles: 'ha-card::before, ha-card::after { display: none !important; }'
           entity: fan.mep_4_touch_2
@@ -4012,6 +4019,7 @@ views:
                 ]]]'
             - filter: '[[[ return (entity && [''on'',''detected'',''home''].includes(entity.state)) ? ''drop-shadow(0 0 6px
                 rgba(90,214,192,0.95))'' : ''drop-shadow(0 1px 2px rgba(0,0,0,0.9))'' ]]]'
+          icon: '[[[ return entity && entity.state === ''on'' ? ''mdi:motion-sensor'' : ''mdi:motion-sensor-off'' ]]]'
         - type: custom:button-card
           extra_styles: 'ha-card::before, ha-card::after { display: none !important; }'
           entity: fan.master_bedroom_10_touch_8
@@ -4153,6 +4161,7 @@ views:
                 ]]]'
             - filter: '[[[ return (entity && [''on'',''detected'',''home''].includes(entity.state)) ? ''drop-shadow(0 0 6px
                 rgba(90,214,192,0.95))'' : ''drop-shadow(0 1px 2px rgba(0,0,0,0.9))'' ]]]'
+          icon: '[[[ return entity && entity.state === ''on'' ? ''mdi:motion-sensor'' : ''mdi:motion-sensor-off'' ]]]'
         - type: custom:button-card
           extra_styles: 'ha-card::before, ha-card::after { display: none !important; }'
           entity: fan.family_living_4_touch_4
@@ -4552,6 +4561,7 @@ views:
                 ]]]'
             - filter: '[[[ return (entity && [''on'',''detected'',''home''].includes(entity.state)) ? ''drop-shadow(0 0 6px
                 rgba(90,214,192,0.95))'' : ''drop-shadow(0 1px 2px rgba(0,0,0,0.9))'' ]]]'
+          icon: '[[[ return entity && entity.state === ''on'' ? ''mdi:motion-sensor'' : ''mdi:motion-sensor-off'' ]]]'
         - type: custom:button-card
           extra_styles: 'ha-card::before, ha-card::after { display: none !important; }'
           entity: fan.wash_area_4_touch_2
@@ -4783,6 +4793,7 @@ views:
                 ]]]'
             - filter: '[[[ return (entity && [''on'',''detected'',''home''].includes(entity.state)) ? ''drop-shadow(0 0 6px
                 rgba(90,214,192,0.95))'' : ''drop-shadow(0 1px 2px rgba(0,0,0,0.9))'' ]]]'
+          icon: '[[[ return entity && entity.state === ''on'' ? ''mdi:motion-sensor'' : ''mdi:motion-sensor-off'' ]]]'
         - type: custom:button-card
           extra_styles: 'ha-card::before, ha-card::after { display: none !important; }'
           entity: binary_sensor.sitout_doorbell_motion
@@ -4813,6 +4824,7 @@ views:
                 ]]]'
             - filter: '[[[ return (entity && [''on'',''detected'',''home''].includes(entity.state)) ? ''drop-shadow(0 0 6px
                 rgba(90,214,192,0.95))'' : ''drop-shadow(0 1px 2px rgba(0,0,0,0.9))'' ]]]'
+          icon: '[[[ return entity && entity.state === ''on'' ? ''mdi:motion-sensor'' : ''mdi:motion-sensor-off'' ]]]'
         - type: custom:button-card
           extra_styles: 'ha-card::before, ha-card::after { display: none !important; }'
           show_name: false
@@ -6104,6 +6116,7 @@ views:
                 ]]]'
             - filter: '[[[ return (entity && [''on'',''detected'',''home''].includes(entity.state)) ? ''drop-shadow(0 0 6px
                 rgba(90,214,192,0.95))'' : ''drop-shadow(0 1px 2px rgba(0,0,0,0.9))'' ]]]'
+          icon: '[[[ return entity && entity.state === ''on'' ? ''mdi:motion-sensor'' : ''mdi:motion-sensor-off'' ]]]'
         - type: custom:button-card
           extra_styles: 'ha-card::before, ha-card::after { display: none !important; }'
           entity: light.passage_1f_10_touch1_10
@@ -6941,6 +6954,7 @@ views:
                 ]]]'
             - filter: '[[[ return (entity && [''on'',''detected'',''home''].includes(entity.state)) ? ''drop-shadow(0 0 6px
                 rgba(90,214,192,0.95))'' : ''drop-shadow(0 1px 2px rgba(0,0,0,0.9))'' ]]]'
+          icon: '[[[ return entity && entity.state === ''on'' ? ''mdi:motion-sensor'' : ''mdi:motion-sensor-off'' ]]]'
         - type: custom:button-card
           extra_styles: 'ha-card::before, ha-card::after { display: none !important; }'
           entity: light.passage_1f_10_touch1_10
