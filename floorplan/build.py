@@ -424,7 +424,9 @@ def room_card_3d(r, quad):
     xs, ys = [p[0] for p in quad], [p[1] for p in quad]
     left, top, w, h = min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)
     clip = ", ".join(f"{round((x - left) / w * 100, 1)}% {round((y - top) / h * 100, 1)}%" for x, y in quad)
-    card = room_card(r)
+    narrow = h > 1.6 * w  # tall and thin in the render, whatever it is on the plan
+    card = room_card(dict(r, vertical=narrow))
+    r = dict(r, vertical=narrow)
     card["template"] = "fp_room3d"
     card["style"] = {"left": f"{left:.2f}%", "top": f"{top:.2f}%", "width": f"{w:.2f}%",
                      "min-width": f"{w:.2f}%", "height": f"{h:.2f}%", "transform": "none"}
@@ -486,46 +488,44 @@ def dashboard():
         "tap_action": {"action": "none"}, "grid_options": {"columns": 6},
         "card_mod": {"style": TRANSPARENT["style"] + " .primary { font-size: 28px !important; font-weight: 300 !important; }"},
     }
-    weather = {"type": "tile", "entity": "weather.forecast_home", "grid_options": {"columns": 6}}
-    hexes = {
-        "type": "grid", "columns": 4, "square": False, "grid_options": {"columns": "full"},
-        "cards": [
-            hex_button("mdi:floor-plan", "Plan", tap_action={"action": "navigate", "navigation_path": "plan"}),
-            hex_button("mdi:lightbulb-group-off", "All off", tap_action={
-                "action": "perform-action", "perform_action": "homeassistant.turn_off",
-                "target": {"entity_id": all_lights}, "confirmation": {"text": "Turn off every light in the house?"}}),
-            hex_button("mdi:lock", "Door", entity="lock.front_door", tap_action={"action": "more-info"}),
-            hex_button("mdi:shield-home", "Alarm", entity="alarm_control_panel.alarmo", tap_action={"action": "more-info"}),
-        ],
-    }
-    home = {
-        "title": "Home",
-        "path": "floorplan",
-        "icon": "mdi:home-modern",
-        "type": "sections",
-        "max_columns": 2,
-        "background": "radial-gradient(ellipse at 40% 70%, #1f6f80 0%, #123f52 45%, #0a1a26 100%) fixed",
-        "badges": [
-            {"type": "entity", "entity": "person.hasif_muthanikkat", "show_entity_picture": True},
-            {"type": "entity", "entity": "person.afeefa_shirin_chevappra", "show_entity_picture": True},
-        ],
-        "sections": [{"type": "grid", "column_span": 2, "cards": [clock, weather, hexes]}],
-    }
+    weather = {"type": "tile", "entity": "weather.forecast_home"}
     plan2d = {"title": "Plan", "path": "plan", "icon": "mdi:floor-plan", "type": "sections", "max_columns": 2,
               "sections": []}
     templates = {"fp_room": ROOM_TEMPLATE, "fp_room3d": ROOM_3D_TEMPLATE}
+    floor_views = []
+    other = {"ground": ("first", "mdi:home-floor-1", "First"), "first": ("ground", "mdi:home-floor-g", "Ground")}
     for key, f in FLOORS.items():
         floor_lights = [e for r in ROOMS if r["floor"] == key for e in r.get("lights", [])]
         count_tpl = "{{ %s | select('is_state', 'on') | list | count }} lights on" % floor_lights
-        heading = {"type": "heading", "heading": f["title"], "heading_style": "title"}
-        count = {"type": "custom:mushroom-template-card", "primary": count_tpl, "icon": "mdi:lightbulb-group",
-                 "icon_color": "amber", "layout": "horizontal", "tap_action": {"action": "none"},
-                 "grid_options": {"columns": 12}, "card_mod": TRANSPARENT}
+        count = {"type": "custom:mushroom-template-card", "primary": count_tpl, "secondary": f["title"],
+                 "icon": "mdi:lightbulb-group", "icon_color": "amber", "layout": "horizontal",
+                 "tap_action": {"action": "none"}, "card_mod": TRANSPARENT}
         card, lit = floor_card_3d(key)
+        card.pop("grid_options", None)
         templates[f"fp_lit_{key}"] = lit_template(lit)
-        home["sections"].append({"type": "grid", "cards": [heading, count, card]})
-        plan2d["sections"].append({"type": "grid", "cards": [heading, floor_card(key)]})
-    views = [home, plan2d] + [room_view(r) for r in ROOMS if not r.get("minor")]
+        okey, oicon, oname = other[key]
+        buttons = [
+            hex_button(oicon, oname, tap_action={"action": "navigate", "navigation_path": okey}),
+            hex_button("mdi:floor-plan", "Plan", tap_action={"action": "navigate", "navigation_path": "plan"}),
+            hex_button("mdi:lightbulb-group-off", "Floor off", tap_action={
+                "action": "perform-action", "perform_action": "homeassistant.turn_off",
+                "target": {"entity_id": floor_lights},
+                "confirmation": {"text": f"Turn off every light on the {f['title'].lower()}?"}}),
+            hex_button("mdi:lock", "Door", entity="lock.front_door", tap_action={"action": "more-info"}),
+            hex_button("mdi:shield-home", "Alarm", entity="alarm_control_panel.alarmo", tap_action={"action": "more-info"}),
+        ]
+        top = {"type": "horizontal-stack", "cards": [clock, count, weather]}
+        floor_views.append({
+            "title": f["title"], "path": key, "icon": "mdi:home-floor-g" if key == "ground" else "mdi:home-floor-1",
+            "type": "panel",
+            "background": "radial-gradient(ellipse at 45% 60%, #1f6f80 0%, #123f52 45%, #0a1a26 100%) fixed",
+            "cards": [{"type": "vertical-stack", "cards": [
+                top, {"type": "grid", "columns": 5, "square": False, "cards": buttons}, card]}],
+        })
+        plan2d["sections"].append({"type": "grid", "cards": [
+            {"type": "heading", "heading": f["title"], "heading_style": "title"}, floor_card(key)]})
+    home = floor_views[0]
+    views = floor_views + [plan2d] + [room_view(r) for r in ROOMS if not r.get("minor")]
     return {"title": "Floorplan", "button_card_templates": templates, "views": views}
 
 
