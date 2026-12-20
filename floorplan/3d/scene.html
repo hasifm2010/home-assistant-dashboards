@@ -106,7 +106,7 @@ function polySlab(pts, m, y = 0, h = 3) {
 }
 
 // ---- walls: open-plan rooms lose the walls they share with each other ----
-const OPEN = new Set(['passage', 'study', 'kitchen', 'family', 'dining', 'living', 'passage1f', 'stair']);
+const OPEN = new Set(['passage', 'study', 'kitchen', 'family', 'dining', 'living', 'passage1f', 'stair', 'wash']);
 const rooms = P.rooms.filter(r => r.floor === FLOOR);
 const openRooms = rooms.filter(r => OPEN.has(r.id));
 function sharedWithOpen(r, side) {
@@ -350,8 +350,18 @@ if (FLOOR === 'ground') {
   dining(508, 632);
   kitchen(430, 248, 590, 330); kitchenAppliances(430, 248, 590, 330);
   wallRun(true, 402, 463, 598, WALL_H, M.wall); // wall between kitchen and family living, doorway by the passage
+  // wash area: open to the dining side, walled to the passage (interior working drawing, sheet 3/6)
+  wallRun(false, 418, 712, 792, WALL_H, M.wall);
+  box(60, 18, 14, M.woodDark, 455, 9 + SLAB, 783); box(26, 3, 10, M.fabric, 455, 19 + SLAB, 783); box(40, 26, 1.5, M.steel, 455, 40 + SLAB, 790.5);
+  // industrial partition between the stair and dining: black steel frame with timber slats, then a short solid wall
+  { const z = 556, a = 418, b = 536, H = WALL_H;
+    box(b - a, 2.5, 4, M.metal, (a + b) / 2, H + SLAB - 1, z); box(b - a, 2.5, 4, M.metal, (a + b) / 2, SLAB + 1.25, z);
+    box(b - a, 2, 4, M.metal, (a + b) / 2, SLAB + 22, z); box(b - a, 2, 4, M.metal, (a + b) / 2, SLAB + 42, z);
+    for (let x = a; x <= b; x += 29.5) box(2.5, H, 4, M.metal, x, SLAB + H / 2, z);
+    let i = 0; for (let x = a + 4; x < b - 2; x += 4.5, i++) if (i % 5 !== 2) box(1.8, H - 4, 2.5, i % 3 ? M.woodLight : M.woodPanel, x, SLAB + H / 2, z, false);
+    wallRun(true, z, b, 598, H, M.wall); }
   tvUnit(508, 410, 70); lSofa(515, 478, 100, 50);  // family living: L-shaped sofa facing the TV
-  stairs(440, 535, 9, 50, 14, 6);                                     // stair up from family living
+  stairs(440, 528, 9, 46, 14, 6);                                     // stair up from family living
   box(36, 3, 22, M.woodLight, 378, 24 + SLAB, 270); chair(378, 290, M.dark);    // study desk
   box(30, 3, 30, M.woodDark, 470, 6, 180);                            // prayer low table
 } else {
