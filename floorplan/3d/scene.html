@@ -155,8 +155,9 @@ const WINDOWS = {
 const DOORS = {
   ground: [
     [0, 338, 255, 290], [0, 245, 255, 292],          // bedroom 2 suite: from the study side, bedroom to its lobby
-    [1, 238, 341, 415, 'slide', 12],                 // MEP: industrial sliding door, set back into the room
-    [1, 238, 432, 514, 'cane'],                      // prayer room: cane lattice sliding door
+    [1, 238, 339, 417],                              // open front of the MEP lobby
+    [1, 192, 341, 415, 'slide'],                     // MEP: industrial sliding door, 1 m back from the front
+    [0, 418, 197, 235, 'cane'],                      // prayer room: cane sliding door on the right side of the lobby
     [1, 245, 578, 596],                              // work area
     [0, 338, 410, 450], [1, 402, 248, 290],          // master bedroom, its dress + bath
     [0, 500, 746, 780],                              // common toilet
@@ -398,15 +399,17 @@ if (FLOOR === 'ground') {
     wallRun(true, z, b, 598, H, M.wall); }
   tvUnit(508, 410, 70); lSofa(515, 478, 100, 50);  // family living: L-shaped sofa facing the TV
   stairs(440, 528, 9, 46, 14, 6);                                     // stair up from family living
-  box(36, 3, 22, M.woodLight, 378, 24 + SLAB, 262); chair(378, 280, M.dark);    // study desk
+  box(18, 3, 44, M.woodLight, 349, 24 + SLAB, 278); box(16, 22, 2, M.woodLight, 349, 12 + SLAB, 257); chair(366, 278, M.dark);    // study desk on the wall
   chair(362, 312, M.fabric); chair(392, 312, M.fabric);                       // lounge chairs
-  // kitchen bar counter: green fluted base, marble top, hanging shelf on black rods with plants
-  { const x = 424, z1 = 272, z2 = 326, zc = (z1 + z2) / 2;
-    box(12, 22, z2 - z1, M.fluted, x, SLAB + 11, zc); for (let z = z1 + 2; z < z2; z += 3) box(0.8, 21, 1.2, M.woodDark, x - 6.2, SLAB + 11, z, false);
-    box(18, 2, z2 - z1 + 4, floorMats.marble(18, z2 - z1), x - 2, SLAB + 23, zc);
-    [z1 + 6, z2 - 6].forEach(z => [x - 4, x + 4].forEach(xx => box(0.8, WALL_H - 38, 0.8, M.dark, xx, SLAB + 38 + (WALL_H - 38) / 2, z, false)));
-    box(7, 1.5, (z2 - z1) * 0.5, M.woodLight, x, SLAB + 40, zc); box(7, 1.5, (z2 - z1) * 0.5, M.woodLight, x, SLAB + 50, zc);
-    [zc - 8, zc + 6].forEach(z => { box(5, 4, 5, M.dark, x, SLAB + 43, z); box(6, 6, 6, M.leaf2, x, SLAB + 47, z, false); }); }
+  // breakfast counter attached to the kitchen wall (x=418), with a hanging shelf on black rods
+  wallRun(false, 418, 238, 300, WALL_H, M.wall);
+  { const x = 431, z1 = 300, z2 = 352, zc = (z1 + z2) / 2;
+    box(24, 22, z2 - z1, M.fluted, x, SLAB + 11, zc); for (let z = z1 + 2; z < z2; z += 3) box(1.2, 21, 0.8, M.woodDark, x + 12.2, SLAB + 11, z, false);
+    box(30, 2, z2 - z1 + 3, floorMats.marble(30, z2 - z1), x + 1, SLAB + 23, zc + 1.5);
+    box(4, WALL_H, 10, M.woodPanel, 420, SLAB + WALL_H / 2, z1 + 3);
+    [z1 + 14, z2 - 6].forEach(z => [x - 6, x + 6].forEach(xx => box(0.8, WALL_H - 38, 0.8, M.dark, xx, SLAB + 38 + (WALL_H - 38) / 2, z, false)));
+    box(16, 1.5, (z2 - z1) * 0.5, M.woodLight, x, SLAB + 40, zc + 4); box(16, 1.5, (z2 - z1) * 0.5, M.woodLight, x, SLAB + 50, zc + 4);
+    [zc - 2, zc + 10].forEach(z => { box(5, 4, 5, M.dark, x, SLAB + 43, z); box(6, 6, 6, M.leaf2, x, SLAB + 47, z, false); }); }
   box(30, 3, 30, M.woodDark, 470, 6, 180);                            // prayer low table
 } else {
   bed(140, 178, 0, 66, 76); wardrobe(180, 245, 50);
@@ -417,27 +420,17 @@ if (FLOOR === 'ground') {
 }
 
 // ---------- door leaves (left ajar so the opening reads from above) ----------
-for (const [hz, f0, a, b, dbl, inset = 0] of (DOORS[FLOOR] || [])) {
-  const f = f0 - inset;
-  if (inset) [a, b].forEach(x => box(WALL_T, WALL_H, inset, M.wall, x + (x === a ? -WALL_T / 2 : WALL_T / 2), SLAB + WALL_H / 2, f0 - inset / 2)); // reveal
-  if (dbl === 'cane') { // two wooden-framed cane lattice panels on a top track
-    const H = WALL_H, half = (b - a) / 2 + 3;
-    box(b - a + 8, 2.5, 3, M.woodDark, (a + b) / 2, H + SLAB, f + 2.5);
-    [[a + half / 2 - 1, f + 1.5], [b - half / 2 + 1, f + 4]].forEach(([cx, cz]) => {
-      box(half - 3, H - 6, 0.6, M.cane(half, H), cx, SLAB + H / 2, cz, false);
-      [-1, 1].forEach(k => box(2.5, H - 3, 2, M.woodPanel, cx + k * (half / 2 - 1.2), SLAB + (H - 3) / 2, cz, false));
-      [0.03, 0.97].forEach(t => box(half, 2.5, 2, M.woodPanel, cx, SLAB + t * (H - 3), cz, false));
-    });
-    continue;
-  }
-  if (dbl === 'slide') { // black steel frame, glass grid panels, top track
-    const H = WALL_H, half = (b - a) / 2 + 3;
-    box(b - a + 8, 2.5, 3, M.metal, (a + b) / 2, H + SLAB, f + 2.5);
-    [[a + half / 2 - 1, f + 1.5], [b - half / 2 + 1, f + 4]].forEach(([cx, cz]) => {
-      box(half, H - 3, 0.8, M.window, cx, SLAB + (H - 3) / 2, cz, false);
-      [0, 1].forEach(k => box(2, H - 3, 1.6, M.metal, cx + (k ? 1 : -1) * (half / 2 - 1), SLAB + (H - 3) / 2, cz, false));
-      [0.02, 0.33, 0.66, 0.98].forEach(t => box(half, 1.6, 1.6, M.metal, cx, SLAB + 1 + t * (H - 5), cz, false));
-      box(1.2, H - 3, 1.6, M.metal, cx, SLAB + (H - 3) / 2, cz, false);
+for (const [hz, f, a, b, dbl] of (DOORS[FLOOR] || [])) {
+  if (!dbl && b - a > 70) continue; // plain opening, no leaf
+  const along = (t, off, w, h, d, m, y) => hz ? box(w, h, d, m, t, y, f + off, false) : box(d, h, w, m, f + off, y, t, false);
+  if (dbl === 'cane' || dbl === 'slide') { // two panels on a top track: cane lattice in timber, or glass grid in black steel
+    const H = WALL_H, half = (b - a) / 2 + 3, cane = dbl === 'cane', fr = cane ? M.woodPanel : M.metal;
+    along((a + b) / 2, 1, b - a + 6, 2.5, 3, cane ? M.woodDark : M.metal, H + SLAB);
+    [[a + half / 2 - 1, -1.2], [b - half / 2 + 1, 1.2]].forEach(([c, off]) => {
+      along(c, off, half - 3, H - 5, 0.7, cane ? M.cane(half, H) : M.window, SLAB + H / 2);
+      [-1, 1].forEach(k => along(c + k * (half / 2 - 1.2), off, 2.4, H - 3, 1.8, fr, SLAB + (H - 3) / 2));
+      (cane ? [0.03, 0.97] : [0.03, 0.33, 0.66, 0.97]).forEach(t => along(c, off, half, 2, 1.8, fr, SLAB + t * (H - 3)));
+      if (!cane) along(c, off, 1.2, H - 3, 1.8, fr, SLAB + (H - 3) / 2);
     });
     continue;
   }
