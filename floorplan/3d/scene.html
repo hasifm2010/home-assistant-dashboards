@@ -72,6 +72,8 @@ const M = {
   dark: mat('#2a2b2e'), car: mat('#d0d3d8', {roughness: 0.3, metalness: 0.4}), metal: mat('#3b3f45', {roughness: 0.5, metalness: 0.4}),
   steel: mat('#c3c6ca', {roughness: 0.25, metalness: 0.7}),
   window: mat('#9fd0ee', {transparent: true, opacity: 0.45, roughness: 0.05, metalness: 0.1, emissive: '#1d3a52'}),
+  rack: mat('#1b1d21', {roughness: 0.4, metalness: 0.6}),
+  ledG: mat('#38ff7a', {emissive: '#38ff7a', emissiveIntensity: 2}), ledB: mat('#4aa8ff', {emissive: '#4aa8ff', emissiveIntensity: 2}),
   frame: mat('#2b2e33', {roughness: 0.5, metalness: 0.5}),
   glass: mat('#9fc3d9', {transparent: true, opacity: 0.35, roughness: 0.1}), brick: mat('#b5643c'),
   canopy: mat('#4b4e53', {transparent: true, opacity: 0.32, roughness: 0.8, depthWrite: false}),
@@ -147,7 +149,7 @@ const WINDOWS = {
 const DOORS = {
   ground: [
     [0, 338, 255, 290], [0, 245, 255, 292],          // bedroom 2 suite: from the study side, bedroom to its lobby
-    [0, 418, 200, 234],                              // MEP
+    [1, 238, 341, 415, 'slide'],                     // MEP: industrial sliding door across the front
     [1, 245, 578, 596],                              // work area
     [0, 338, 410, 450], [1, 402, 248, 290],          // master bedroom, its dress + bath
     [0, 500, 746, 780],                              // common toilet
@@ -372,6 +374,11 @@ if (FLOOR === 'ground') {
   dining(508, 632);
   kitchen(430, 248, 590, 330); kitchenAppliances(430, 248, 590, 330);
   wallRun(true, 402, 463, 598, WALL_H, M.wall); // wall between kitchen and family living, doorway by the passage
+  // 27U server rack in the MEP room (60 x 100 cm footprint), with status LEDs
+  { const x = 362, z = 150, w = 28, d = 44, h = 27;
+    box(w, h, d, M.rack, x, SLAB + h / 2, z); box(w - 3, h - 3, 0.6, M.window, x, SLAB + h / 2, z + d / 2 + 0.4, false);
+    for (let u = 0; u < 7; u++) { box(w - 6, 2.2, 0.6, M.dark, x, SLAB + 4 + u * 3.2, z + d / 2 + 0.8, false);
+      box(1, 0.8, 0.6, u % 3 ? M.ledG : M.ledB, x + w / 2 - 5, SLAB + 4 + u * 3.2, z + d / 2 + 1.2, false); } }
   // wash area: open to the dining side, walled to the passage (interior working drawing, sheet 3/6)
   wallRun(false, 418, 712, 792, WALL_H, M.wall);
   box(60, 18, 14, M.woodDark, 455, 9 + SLAB, 783); box(26, 3, 10, M.fabric, 455, 19 + SLAB, 783); box(40, 26, 1.5, M.steel, 455, 40 + SLAB, 790.5);
@@ -396,6 +403,17 @@ if (FLOOR === 'ground') {
 
 // ---------- door leaves (left ajar so the opening reads from above) ----------
 for (const [hz, f, a, b, dbl] of (DOORS[FLOOR] || [])) {
+  if (dbl === 'slide') { // black steel frame, glass grid panels, top track
+    const H = WALL_H, half = (b - a) / 2 + 3;
+    box(b - a + 8, 2.5, 3, M.metal, (a + b) / 2, H + SLAB, f + 2.5);
+    [[a + half / 2 - 1, f + 1.5], [b - half / 2 + 1, f + 4]].forEach(([cx, cz]) => {
+      box(half, H - 3, 0.8, M.window, cx, SLAB + (H - 3) / 2, cz, false);
+      [0, 1].forEach(k => box(2, H - 3, 1.6, M.metal, cx + (k ? 1 : -1) * (half / 2 - 1), SLAB + (H - 3) / 2, cz, false));
+      [0.02, 0.33, 0.66, 0.98].forEach(t => box(half, 1.6, 1.6, M.metal, cx, SLAB + 1 + t * (H - 5), cz, false));
+      box(1.2, H - 3, 1.6, M.metal, cx, SLAB + (H - 3) / 2, cz, false);
+    });
+    continue;
+  }
   const leaves = dbl ? [[a, b, (b - a) / 2, 1], [b, a, (b - a) / 2, -1]] : [[a, b, b - a, 1]];
   for (const [hinge, , L, dir] of leaves) {
     const g = hz ? grp(hinge, f, dir > 0 ? -0.55 : Math.PI + 0.55) : grp(f, hinge, dir > 0 ? -Math.PI / 2 - 0.55 : Math.PI / 2 + 0.55);
