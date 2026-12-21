@@ -157,7 +157,7 @@ const DOORS = {
     [0, 338, 255, 290], [0, 245, 255, 292],          // bedroom 2 suite: from the study side, bedroom to its lobby
     [1, 238, 339, 417],                              // open front of the MEP lobby
     [1, 192, 341, 415, 'slide'],                     // MEP: industrial sliding door, 1 m back from the front
-    [0, 418, 197, 235, 'cane'],                      // prayer room: cane sliding door on the right side of the lobby
+    [0, 418, 197, 235, 'glass'],                     // prayer room: glass sliding door on the right side of the lobby
     [1, 245, 578, 596],                              // work area
     [0, 338, 410, 450], [1, 402, 248, 290],          // master bedroom, its dress + bath
     [0, 500, 746, 780],                              // common toilet
@@ -400,7 +400,7 @@ if (FLOOR === 'ground') {
   tvUnit(508, 410, 70); lSofa(515, 478, 100, 50);  // family living: L-shaped sofa facing the TV
   stairs(440, 528, 9, 46, 14, 6);                                     // stair up from family living
   box(18, 3, 44, M.woodLight, 349, 24 + SLAB, 278); box(16, 22, 2, M.woodLight, 349, 12 + SLAB, 257); chair(366, 278, M.dark);    // study desk on the wall
-  chair(362, 312, M.fabric); chair(392, 312, M.fabric);                       // lounge chairs
+  chair(392, 312, M.fabric);                                                  // lounge chair (kept clear of the bedroom door)
   // breakfast counter attached to the kitchen wall (x=418), with a hanging shelf on black rods
   wallRun(false, 418, 238, 300, WALL_H, M.wall);
   { const x = 431, z1 = 300, z2 = 352, zc = (z1 + z2) / 2;
@@ -423,14 +423,14 @@ if (FLOOR === 'ground') {
 for (const [hz, f, a, b, dbl] of (DOORS[FLOOR] || [])) {
   if (!dbl && b - a > 70) continue; // plain opening, no leaf
   const along = (t, off, w, h, d, m, y) => hz ? box(w, h, d, m, t, y, f + off, false) : box(d, h, w, m, f + off, y, t, false);
-  if (dbl === 'cane' || dbl === 'slide') { // two panels on a top track: cane lattice in timber, or glass grid in black steel
-    const H = WALL_H, half = (b - a) / 2 + 3, cane = dbl === 'cane', fr = cane ? M.woodPanel : M.metal;
+  if (dbl === 'cane' || dbl === 'slide' || dbl === 'glass') { // two panels on a top track: cane lattice in timber, or glass grid in black steel
+    const H = WALL_H, half = (b - a) / 2 + 3, cane = dbl === 'cane', plain = dbl === 'glass', fr = cane ? M.woodPanel : M.metal;
     along((a + b) / 2, 1, b - a + 6, 2.5, 3, cane ? M.woodDark : M.metal, H + SLAB);
     [[a + half / 2 - 1, -1.2], [b - half / 2 + 1, 1.2]].forEach(([c, off]) => {
       along(c, off, half - 3, H - 5, 0.7, cane ? M.cane(half, H) : M.window, SLAB + H / 2);
       [-1, 1].forEach(k => along(c + k * (half / 2 - 1.2), off, 2.4, H - 3, 1.8, fr, SLAB + (H - 3) / 2));
-      (cane ? [0.03, 0.97] : [0.03, 0.33, 0.66, 0.97]).forEach(t => along(c, off, half, 2, 1.8, fr, SLAB + t * (H - 3)));
-      if (!cane) along(c, off, 1.2, H - 3, 1.8, fr, SLAB + (H - 3) / 2);
+      (cane || plain ? [0.03, 0.97] : [0.03, 0.33, 0.66, 0.97]).forEach(t => along(c, off, half, 2, 1.8, fr, SLAB + t * (H - 3)));
+      if (!cane && !plain) along(c, off, 1.2, H - 3, 1.8, fr, SLAB + (H - 3) / 2);
     });
     continue;
   }
